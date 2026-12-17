@@ -1,0 +1,11 @@
+.godot/
+.build/
+.DS_Store
+builds/
+*.blend1
+/design/neko/NEKO-LIVE.zip
+__pycache__/
+.env
+.env.*
+*.p12
+*.mobileprovision

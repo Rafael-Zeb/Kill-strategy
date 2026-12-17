@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Frontline 360 [360, 360] lvl 1 [0, 6, 0]
+Frontline 360 [360, 360] lvl 3 [0, 6, 0]
+Same count 6 [240, 270] lvl 1 [0, 6, 0]
+Same count 6 [240, 270] lvl 3 [0, 6, 0]
+Ranged 5 [275, 300] lvl 1 [0, 6, 0]
+Ranged 5 [275, 300] lvl 3 [0, 6, 0]
+Mixed [460, 465] lvl 1 [0, 6, 0]
+Mixed [460, 465] lvl 3 [0, 6, 0]
+Full roster [620, 685] lvl 1 [0, 6, 0]
+Full roster [620, 685] lvl 3 [0, 6, 0]
+Punks melee vs ranged [240, 240] lvl 1 [6, 0, 0]
+Punks melee vs ranged [240, 240] lvl 3 [6, 0, 0]
+Punks ranged vs melee [275, 270] lvl 1 [0, 6, 0]
+Punks ranged vs melee [275, 270] lvl 3 [0, 6, 0]
