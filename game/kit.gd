@@ -167,6 +167,33 @@ func insignia(side):
 		box(0,1.76,0,0.54,0.12,0.55,YELLOW)
 	return mesh()
 
+# Crouched rooftop spotter: bright cap/lens, hunched coat and readable bent
+# limbs. This is a single batched game prop, not an extra combat unit.
+func spotter(side):
+	var coat=TEAM[side]
+	var trim=LIGHT[side]
+	for j in [-1,1]:
+		var knee=Vector3(j*0.27,0.44,0.27 if j>0 else -0.12)
+		beam(Vector3(j*0.15,0.64,-0.08),knee,0.23,DARK[side])
+		beam(knee,Vector3(j*0.26,0.13,-0.05),0.18,IRON)
+		box(j*0.26,0.10,0.05,0.23,0.16,0.36,INK)
+	shape(Vector3(0,0.87,-0.08),0.74,0.60,0.49,coat,6,1.07,Vector3(0.15,0,0))
+	box(0,0.66,-0.07,0.60,0.10,0.45,INK)
+	tower(0,1.31,0.055,0.39,0.35,CREAM,0.92)
+	tower(0,1.50,0.04,0.48,0.16,trim,0.80)
+	box(0,1.46,0.22,0.41,0.055,0.20,INK)
+	for j in [-1,1]:
+		var elbow=Vector3(j*0.36,0.88,0.13 if j>0 else 0.02)
+		beam(Vector3(j*0.28,1.06,-0.035),elbow,0.19,coat)
+		beam(elbow,Vector3(j*0.065,1.10,0.43 if j>0 else 0.19),0.13,CREAM)
+	# Oversized ink silhouette and a bright geometric lens read from above.
+	var tip=R.LOOKOUT_TIP
+	beam(Vector3(0,tip.y,-0.07),tip-Vector3(0,0,0.07),0.13,INK)
+	box(tip.x,tip.y,tip.z-0.045,0.145,0.145,0.09,trim)
+	box(0,tip.y+0.12,0.30,0.14,0.12,0.31,IRON)
+	box(0,tip.y+0.12,0.463,0.105,0.09,0.025,"9cfaff")
+	return mesh()
+
 func structure(k,s,l):
 	var neko=k==4 and s==0
 	var r=R.BUILD[k][5]*0.89

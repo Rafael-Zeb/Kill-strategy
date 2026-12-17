@@ -260,15 +260,13 @@ func make(e):
 		if e.level>1: mesh_node(badge.mesh(),v.root)
 	else:
 		v.shell=mesh_node(prop(e),v.root)
-		if e.kind=="house" and e.k==6:
-			var lookout=scenes[e.side*10+2].instantiate()
-			v.root.add_child(lookout)
-			v.lookout=lookout
-			lookout.rotation.y=PI if e.team==0 else 0.0
-			lookout.position.y=4.05+0.44*(e.level-1)
-			lookout.scale=Vector3.ONE*0.88
-			for m in lookout.find_children("*","MeshInstance3D",true,false):
-				m.material_override=cloth
+		if e.kind=="house" and R.staffed_roof(e.k,e.level):
+			var key=["spotter",e.side]
+			if not meshes.has(key): meshes[key]=Kit.new().spotter(e.side)
+			v.lookout=mesh_node(meshes[key],v.root)
+			v.lookout.name="RoofSpotter"
+			v.lookout.position=R.lookout_anchor(e.k,e.level)
+			v.lookout.rotation.y=PI if e.team==0 else 0.0
 	views[e.id]=v
 	return v
 
@@ -609,10 +607,10 @@ func sync(s,dt,subtick=0.0):
 			var busy=e.built<1 or e.upgrade!=null
 			var desired=scaffolding if busy else masonry
 			if v.shell.material_override!=desired: v.shell.material_override=desired
-			if e.k==6:
-				v.lookout.visible=not busy
-				var facing=e.angle if e.focus else (PI if e.team==0 else 0.0)
-				v.lookout.rotation.y=lerp_angle(v.lookout.rotation.y,facing,minf(1,dt*12.0))
+			if v.has("lookout"):
+				v.lookout.visible=e.built>=1
+				# Match this tick's tracer (also while an operational roof upgrades).
+				v.lookout.rotation.y=e.angle if e.focus or s.time-e.strike<0.25 else (PI if e.team==0 else 0.0)
 			if e.hp<e.maxhp*0.44 and e.built>=1 and randf()<dt*2: puff(e.p,2,1.1)
 
 # The placement ghost has no simulation entity, collision, vision or shadow.

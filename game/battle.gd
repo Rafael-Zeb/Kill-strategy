@@ -192,7 +192,7 @@ func recruit(b,k):
 	u.merge({"level":lvl,"speed":a[4],"pace":a[4],"hits":0,"last_victim":0,"yield_pct":100,
 		"order":"idle","target":0,"work":0.0,"slow":0.0,"load":0,"goods":0,
 		"route":[],"path":PackedVector2Array(),"goal":Vector2i(-1,-1),"rev":-1,
-		"leaving":false,"captain":false,"buff":-1.0,"cast":-100.0,"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
+		"leaving":false,"captain":false,"buff":-1.0,"cast":-100.0,"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0,"transfer_target":0},true)
 	if k:
 		team.made += 1
 		team.peak = maxi(team.peak,army(t).size())
@@ -535,6 +535,7 @@ func production(b):
 	events.append(["ready",b.p,b.team])
 
 func reset(u,order):
+	u.transfer_target=0
 	u.pace=u.speed
 	u.order=order
 	u.station=-1
@@ -552,10 +553,14 @@ func reset(u,order):
 	u.returning=false
 
 func assign(u,e):
+	var job="gather" if e.kind=="node" else "build"
+	if u.order==job and u.target==e.id: return
+	var switching=u.k==0 and u.order in ["gather","build"] and u.target!=e.id
 	if e.kind=="house" and u.order=="gather": u.resume=u.target
 	elif e.kind=="node": u.resume=0
-	reset(u,"gather" if e.kind=="node" else "build")
+	reset(u,job)
 	u.target=e.id
+	u.transfer_target=e.id if switching else 0
 	u.returning=u.load>0
 	if not u.returning and e.kind=="node": u.goods=e.k
 
@@ -605,7 +610,7 @@ func siege_target(u,hq):
 			return tower
 	return hq
 
-func walk_to(u,p,reach):
+func walk_to(u,p,reach,leg_rate=1.0):
 	if u.p.distance_to(p)<=reach: return true
 	# Aim at the near edge of a solid destination, not its blocked center.
 	var aim = p.move_toward(u.p,maxf(0,reach-0.65))
@@ -639,7 +644,7 @@ func walk_to(u,p,reach):
 				events.append(["blocked",u.p,u.team])
 			return false
 		if u.path.size()>1: u.path.remove_at(0)
-	var step = (u.speed if u.focus else u.pace)*STEP*(0.8 if u.slow>time else 1.0)
+	var step = (u.speed if u.focus else u.pace)*leg_rate*STEP*(0.8 if u.slow>time else 1.0)
 	var next = u.path[0]
 	if u.path.size()==1 and next==Vector2(end) and Vector2(end).distance_to(aim)<0.7 and map.is_in_boundsv(Vector2i(aim.round())) and not map.is_point_solid(Vector2i(aim.round())):
 		next=aim
@@ -691,6 +696,9 @@ func deliver(u,depot):
 
 func labor(u):
 	var e = all.get(u.target)
+	# Only the first outbound leg to an explicitly changed worksite is sped up.
+	# A laden worker first deposits the old cargo at the ordinary hauling pace.
+	var transit=R.WORK_TRANSFER_SPEED if e and u.transfer_target==e.id else 1.0
 	if u.order=="build":
 		if e==null or e.built>=1:
 			finish_job(u)
@@ -706,13 +714,14 @@ func labor(u):
 			var map=nav(u.team)
 			var cell=Vector2i(u.p.round())
 			if Vector2i(edge.round())==cell and map.is_in_boundsv(cell) and not map.is_point_solid(cell):
-				var to=u.p.move_toward(edge,u.pace*STEP)
+				var to=u.p.move_toward(edge,u.pace*STEP*transit)
 				u.walk+=u.p.distance_to(to)
 				u.angle=atan2(to.x-u.p.x,to.y-u.p.y)
 				u.p=to
 				u.moving=true
 				if u.p.distance_to(e.p)>reach: return
-		if walk_to(u,e.p,reach):
+		if walk_to(u,e.p,reach,transit):
+			u.transfer_target=0
 			u.strike=time
 			var add = minf(1-e.built,STEP/R.BUILD[e.k][4])
 			e.built+=add
@@ -735,6 +744,8 @@ func labor(u):
 			if e and e.kind=="node": u.goods=e.k
 		return
 	if not e or e.hp<=0:
+		u.transfer_target=0
+		transit=1.0
 		e=supply(u,u.goods)
 		if not e:
 			reset(u,"idle")
@@ -745,7 +756,8 @@ func labor(u):
 	var slot=gather_slot(u)
 	var dy=[0.0,-0.83,0.83,-1.56,1.56][slot%5]
 	var pickup=e.p+Vector2(0,dy if u.team==0 else -dy)
-	if walk_to(u,pickup,e.r+0.95):
+	if walk_to(u,pickup,e.r+0.95,transit):
+		u.transfer_target=0
 		u.strike=time
 		u.work+=STEP
 		if u.work>=7.0999:
@@ -874,14 +886,24 @@ func damage(e,amt,attacker):
 		if first_loss<0: first_loss=e.side
 	all.erase(e.id)
 
+func roof_bearing(e,p):
+	var anchor=R.lookout_anchor(e.k,e.level)
+	var roof=e.p+Vector2(anchor.x,anchor.z)
+	return atan2(p.x-roof.x,p.y-roof.y)
+
 func fire(e,victim):
+	if e.kind=="house" and (e.built<1 or not R.staffed_roof(e.k,e.level)): return
 	if e.cool>time+0.00001 or victim.hp<=0 or R.protected_building(victim): return
 	if not can_hit(e,victim): return
 	if e.kind=="house":
 		e.strike=time
 		e.cool=time+(R.TOWER_INTERVAL if e.k==6 else 1.5)
 		damage(victim,R.TOWER_DMG[e.level] if e.k==6 else 2+e.level,e)
-		events.append(["ray",e.p,e.side,victim.p,6,5.1+0.44*(e.level-1) if e.k==6 else 3.7])
+		var anchor=R.lookout_anchor(e.k,e.level)
+		e.angle=roof_bearing(e,victim.p)
+		var tip=anchor+R.LOOKOUT_TIP.rotated(Vector3.UP,e.angle)
+		var origin=e.p+Vector2(tip.x,tip.z)
+		events.append(["ray",origin,e.side,victim.p,6,tip.y+R.altitude(e.p.y)-R.altitude(origin.y),e.p])
 		return
 	var interval=R.MEN[e.side][e.k][7]
 	var amount=R.power(e.side,e.k,e.level)
@@ -967,6 +989,7 @@ func choose_entry(u,fort):
 
 func combat(e):
 	var tower = e.kind=="house"
+	if tower and (e.built<1 or not R.staffed_roof(e.k,e.level)): return false
 	var reach = (6.0 if e.k==0 else 8.0) if tower else float(R.MEN[e.side][e.k][3])
 	var fixed = tower or e.order=="hold"
 	if not tower and e.order=="retreat": return false
@@ -1036,7 +1059,7 @@ func combat(e):
 		return false
 	if enemy.id!=e.focus: e.charge=0
 	e.focus=enemy.id
-	e.angle=atan2(enemy.p.x-e.p.x,enemy.p.y-e.p.y)
+	e.angle=roof_bearing(e,enemy.p) if tower else atan2(enemy.p.x-e.p.x,enemy.p.y-e.p.y)
 	var gap = reach+enemy.r
 	if e.p.distance_to(enemy.p)<=gap+0.001 and can_hit(e,enemy) and visible(e.team,enemy.p): fire(e,enemy)
 	elif fixed:
@@ -1196,7 +1219,7 @@ func step():
 			separate(e)
 		elif e.built>=1:
 			production(e)
-			if e.k in [0,6]: combat(e)
+			if R.staffed_roof(e.k,e.level): combat(e)
 		if winner>=0: break
 	if winner<0: influence()
 	if early_loser<0 and contact>=0 and time>=contact+25:

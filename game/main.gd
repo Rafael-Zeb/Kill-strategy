@@ -92,10 +92,10 @@ func _process(dt):
 			elif ev[0]=="blocked":
 				if msg_until<=ui_time: toast("Путь закрыт. Отряд ждёт прохода")
 			elif ev[0]=="ready" and ev[2]==0: sound.play_fx("ready")
-			elif s.visible(0,ev[1]):
+			elif s.visible(0,ev[6] if ev[0]=="ray" and ev.size()>6 else ev[1]):
 				if ev[0]=="ray":
 					world.pulse(ev)
-					sound.spatial("shot",world.xyz(ev[1],1.3))
+					sound.spatial("shot",world.xyz(ev[1],ev[5] if ev.size()>5 else 1.3))
 				elif ev[0]=="impact":
 					world.impact(ev)
 					if ev[5] in [1,3]: sound.spatial("heavy" if ev[5]==3 else "smack",world.xyz(ev[1],1.15))

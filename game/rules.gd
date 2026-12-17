@@ -11,6 +11,7 @@ const SKILL = [
 	["","+1 HP за каждую третью атаку","Каждая четвёртая атака наносит ещё 2 урона","Ближний урон −15%","От 4 до 7 урона в секунду за 4 с"]
 ]
 # Cash, HP, damage per hit, reach, speed, training seconds, minimum HQ, interval.
+const WORK_TRANSFER_SPEED=1.15
 const WORKER=[50,16,0,0,1.9,10,1,1]
 const MEN = [
 	[WORKER,[40,31,5,1,2.875,12,1,1.0],[55,21,4,4.5,2.3,15,1,1.2],[85,80,6,1,1.15,22,2,1.5],[110,26,2,6,1.15,26,3,0.5]],
@@ -45,13 +46,25 @@ const TECH=[[75,50,25],[140,100,40]]
 const SECOND_BARRACKS=[90,90]
 const TOWER_DMG=[0,1,2,3]
 const TOWER_INTERVAL=2.5
+# The rooftop spotter starts firing with HQ II. The separate, destructible
+# lookout tower remains a tier-III addition with its own radius/cooldown.
+static func staffed_roof(kind:int,level:int) -> bool:
+	return kind==6 or (kind==0 and level>=2)
+
+static func lookout_anchor(kind:int,level:int) -> Vector3:
+	if kind==6: return Vector3(0,4.05+0.44*(level-1),0)
+	return Vector3(-1.22,2.85+0.44*(level-1),1.20)
+
+# Visual effect origin in spotter-local coordinates, shared by the prop and ray.
+const LOOKOUT_TIP=Vector3(0,1.14,0.94)
+
 const BASE_RADIUS=13.0
 const VISION=11
 const ALERT=8.5
 const STRUCTURE_DAMAGE=0.21
 # Name, cash, scrap, health, seconds, radius, minimum HQ, description.
 const BUILD = [
-	["Штаб",0,0,95,0,2.4,1,"Рабочие и новые технологии"],
+	["Штаб",0,0,95,0,2.4,1,"Рабочие и технологии · снайпер со II уровня"],
 	["Сквот",20,45,35,12,1.3,1,"Жильё для рабочих и бойцов"],
 	["Переработка",35,60,40,16,1.5,1,"Принимает лом с бонусом"],
 	["Обменник",50,60,40,16,1.5,1,"Бонус ко всем сдачам баксов"],
