@@ -258,6 +258,15 @@ func control_banner(y):
 	text_at(x,y+24,("Удержите районы" if s.leader==0 else "Прервите контроль врага")+"   ·   "+R.clock(left),17,PAPER,420,true)
 	meter(x,y+34,420,s.control_ticks*0.1/R.CONTROL_TIME,col,5)
 
+func district_status(i):
+	var z=s.zones[i]
+	var label=R.LOCATIONS[i].to_upper()
+	if z.claim<0: return label
+	var phase="Снять флаг" if z.owner>=0 else "Захват"
+	if z.decay: phase="Откат"
+	var seconds=ceili(R.CAPTURE*(z.progress if z.decay else 1.0-z.progress)-0.00001)
+	return label+"  ·  %s  %d с"%[phase,seconds]
+
 func district_labels():
 	for i in 3:
 		var z=s.zones[i]
@@ -265,15 +274,12 @@ func district_labels():
 		var point=world.project(z.p+Vector2(0,-3.35),2.45 if z.contested or z.claim>=0 else 0.38)
 		if point.y<TOP+25 or point.y>size.y: continue
 		var c=zone_color(z.owner)
-		var label=R.LOCATIONS[i].to_upper()
-		if z.contested: label+="  ·  Идёт бой"
-		elif z.claim>=0:
-			var phase="Снять флаг" if z.owner>=0 else "Захват"
-			if z.decay: phase="Откат"
-			var seconds=ceili(R.CAPTURE*(z.progress if z.decay else 1.0-z.progress)-0.00001)
-			label+="  ·  %s  %d с"%[phase,seconds]
-		var w=202 if z.contested or z.claim>=0 else 96
+		var label=district_status(i)
+		var w=204 if z.claim>=0 else 96
 		var x=point.x-w/2
+		if z.contested:
+			slab(Rect2(point.x-46,point.y-46,92,22),INK,3)
+			text_at(point.x-46,point.y-30,"Идёт бой",14,GOLD,92,true)
 		slab(Rect2(x,point.y-23,w,24),INK,4)
 		text_at(x,point.y-6,label,14,GOLD if z.contested else PAPER,w,true)
 		draw_rect(Rect2(x,point.y,w,4),c)
@@ -313,8 +319,13 @@ func overlay():
 			work_bar(e)
 		if not house and e.captain:
 			var tag=world.project(e.p,3.20)
-			slab(Rect2(tag.x-46,tag.y-21,92,21),INK,3)
-			text_at(tag.x-46,tag.y-5,R.CAPTAINS[e.side],15,COLORS[e.side],92,true)
+			var caption=R.CAPTAINS[e.side]
+			var width=92
+			if e.buff>s.time:
+				width=142
+				caption+="  ·  %d с"%ceili(e.buff-s.time)
+			slab(Rect2(tag.x-width/2,tag.y-21,width,21),INK,3)
+			text_at(tag.x-width/2,tag.y-5,caption,15,COLORS[e.side],width,true)
 		if not active and not house and e.team==0 and e.hp>=e.maxhp: continue
 		if world.distance_frame<=8 and e.hp>=e.maxhp: continue
 		var ht=label_height(e) if house else 2.12
@@ -470,7 +481,7 @@ func top():
 		var sub=("%d с"%wait_left) if wait_left else ("Применить" if u else "Нанять · $%d"%R.CAPTAIN_PRICE)
 		var x0=size.x-181
 		button(Rect2(x0,TOP+11,164,54),"captain",title,sub,PANEL if wait_left else COLORS[faction],PAPER if wait_left else INK,16,3)
-		tips["captain"]=R.CAPTAINS[faction]+"  /  "+R.CALLS[faction]+"\nДо 5 бойцов рядом · 6 с · перезарядка 42 с\n"+("Скорость +48%" if not faction else "Получаемый урон −28%")
+		tips["captain"]=R.CAPTAINS[faction]+"  /  "+R.CALLS[faction]+"\nДо 5 бойцов рядом · 6 с · перезарядка 42 с\n"+("Скорость +%d%%"%roundi((R.CHORUS_SPEED-1)*100) if not faction else "Получаемый урон −%d%%"%roundi((1-R.BRACE_DAMAGE)*100))
 		if u: icon_key(Rect2(x0-56,TOP+11,49,54),"captain_focus","army","","Показать лидера")
 
 func draw_hint():
@@ -959,7 +970,14 @@ func results():
 	plot(x,y+443,436,0,"Суммарная добыча")
 	plot(x+520,y+443,436,2,"Численность армии")
 	if s.turning:
-		text_at(x,y+594,R.clock(s.turning[0])+"   /   "+s.turning[1],18,GOLD,960)
+		var tip="Найдите брешь и верните подкрепления к штабу" if s.forts[0] and s.forts[0].breaches else "Держите отряд в резерве у штаба"
+		if s.victory=="control":
+			tip="Начните снимать чужой флаг раньше, чем останется 15 с на отсчёте"
+		elif s.victory=="empty":
+			tip="Верните Рынок, чтобы не остаться без денег"
+		if s.winner==0: tip="В другой партии попробуйте сменить первый маршрут"
+		text_at(x,y+581,R.clock(s.turning[0])+"   /   "+s.turning[1],17,GOLD,960)
+		text_at(x,y+602,tip,15,MUTED,960)
 	button(Rect2(x,y+611,209,65),"menu","В меню","",PANEL,PAPER,19,3)
 	button(Rect2(x+226,y+611,345,65),"remix","Другие условия",R.CONDITIONS[(condition+1)%3],PANEL,PAPER,19,3)
 	button(Rect2(x+587,y+611,373,65),"play","Реванш",R.CONDITIONS[condition]+"  ·  "+str(match_seed),GOLD,INK,20,3)

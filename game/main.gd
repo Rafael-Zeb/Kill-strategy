@@ -77,6 +77,7 @@ func _process(dt):
 				alarm_until=ui_time+7
 				sound.play_fx("alarm")
 			elif ev[0]=="call" and (ev[2]==0 or s.visible(0,ev[1])):
+				if reporting and not ev[2]: director.next_cut=0
 				var answer=R.COUNTERS[ev[3]] if ev[2] else "В группе: %d"%ev[4]
 				toast(R.CAPTAINS[ev[3]]+" · "+R.CALLS[ev[3]]+" · "+answer)
 				sound.play_fx("claim" if ev[2]==0 else "alarm")
