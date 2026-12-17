@@ -11,7 +11,7 @@ func transform(f,t):
 		for c in [vector.x,vector.y,vector.z]: f.store_float(c)
 
 # The headless rendering driver does not bake skinned vertex buffers. Bake the
-# current nine-bone pose for this diagnostic only, never in the gameplay loop.
+# current skeletal pose for this diagnostic only, never in the gameplay loop.
 func posed(m,a):
 	if not m.skin or not a[Mesh.ARRAY_BONES] or not a[Mesh.ARRAY_WEIGHTS]: return a
 	var rig=m.get_node_or_null(m.skeleton)

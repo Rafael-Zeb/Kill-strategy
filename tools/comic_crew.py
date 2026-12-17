@@ -110,9 +110,9 @@ def cap_head():
  for sign in (-1,1):
   x=cx+sign*.055;y=-.160+abs(x-cx)*.16
   # graphic eyelid; brow tilt and pupil side make the expression readable
-  ell((x,y,z+.043),(.035,.008,.014),INK,8)
-  ell((x,y-.006,z+.044),(.023,.005,.009),WHITE,8)
-  ell((x+(.005 if id in ['02','04','12'] else -.005),y-.010,z+.046),(.010,.004,.011),INK,8)
+  ell((x,y,z+.043),(.034,.008,.012),INK,8)
+  ell((x,y-.006,z+.044),(.025,.005,.008),WHITE,8)
+  ell((x+(.005 if id in ['02','04','12'] else -.005),y-.010,z+.046),(.009,.004,.008),INK,8)
   brow={'11':(.058,.080,.080),'02':(.070,.083,.073),'03':(.062,.074,.072),'04':(.072,.081,.087),'12':(.071,.077,.064),'13':(.069,.076,.064),'14':(.068,.073,.072)}.get(id,(.060,.080,.079))
   lift=.009 if sign<0 and id in ['02','04','12'] else 0
   stroke([(cx+sign*.021,y-.004,z+brow[0]+lift),(cx+sign*.065,y+.001,z+brow[1]+lift),(cx+sign*.092,y+.015,z+brow[2]+lift)],.007 if id in ['02','04'] else .009, ('665856' if id in ['13','12'] else INK))
@@ -170,7 +170,7 @@ def cap_head():
     ell((cx+a*.061,-.155,1.705),(.038,.013,.030),'69bfc2')
     link((cx+a*.045,-.166,1.712),(cx+a*.061,-.169,1.724),.005,WHITE)
 def torso():
- locate('Trunk','Shirt / jacket volume')
+ locate('Chest','Shirt / jacket volume')
  deep=.142+(.050 if id in ['03','13'] else 0)
  shape=[(.785,.90,.76),(.886,1,.91),(.983,.87,1.00),(1.105,.82,.99),(1.246,1.025,1.13),(1.349,.99,.99),(1.402,.66,.75)]
  if id=='13': shape=[(.802,.94,.82),(.877,1.05,.94),(.991,1.18,1.06),(1.109,1.04,1.13),(1.235,1.12,1.16),(1.326,1.065,1.07),(1.393,.77,.83)]
@@ -178,7 +178,7 @@ def torso():
  # The pelvis belongs to the trousers; the coat ends above the hip joints.
  locate('Trunk','Trouser rising yoke')
  rings([(.775,0,.001,hip*.69,.103),(.819,0,.002,hip*.97,.128),(.871,0,0,hip*1.04,.138),(.923,0,0,hip*.88,.119)],pants,16)
- locate('Trunk','Shirt / jacket volume')
+ locate('Chest','Shirt / jacket volume')
  shape[0]=(.895,shape[0][1],shape[0][2]);shape[1]=(.925,shape[1][1],shape[1][2])
  shells=[(z,0,-.015 if i>3 else 0,(hip if i<3 else sw)*w,deep*d) for i,(z,w,d) in enumerate(shape)]
  rings(shells,shirt if id=='11' else jacket,16)
@@ -191,11 +191,6 @@ def torso():
  def seam(points,thick,c,boost=.016):stroke([cp(x,z,boost) for x,z in points],thick,c)
  # Insets on front have depth and a collar notch rather than printed rectangles.
  front=-deep
- if id not in ['11','13']:
-  plate([(-sw*.72,front*.88,1.368),(-sw*.39,front*1.13,1.284),(-sw*.28,front*1.18,1.015),(sw*.28,front*1.18,1.015),(sw*.42,front*1.13,1.283),(sw*.72,front*.88,1.368),(0,front*1.08,1.327)],shirt,.014)
- if id in ['01','03','04','12','14']:
-  for a in [-1,1]:
-   plate([(a*sw*.66,front*.95,1.38),(a*sw*.86,front*.85,1.329),(a*sw*.65,front*1.12,1.271),(a*sw*.80,front*1.0,1.25),(a*sw*.40,front*1.22,1.143),(a*sw*.48,front*1.12,1.317)],('688fa9' if id=='03' else ('9a5961' if id=='04' else ('8b9068' if id=='12' else ( '916949' if id=='14' else '515060')))))
  rings([(1.32,0,-.018,.080,.072),(1.405,0,-.023,.091,.086),(1.493,0,-.026,.080,.081)],skin,10)
  if id in ['11','13','12','14']:
   rings([(1.356,0,-.024,.118,.098),(1.394,0,-.022,.109,.092),(1.408,0,-.021,.096,.083)],('e7dbb8' if id=='11' else jacket),12)
@@ -217,18 +212,12 @@ def torso():
   ell((0,-.150,1.368),(.076,.045,.045),INK)
   stroke([(-.096,-.10,1.395),(-.065,-.138,1.368),(.058,-.139,1.368),(.10,-.1,1.395)],.010,'adabb1')
  elif id in ['12','04']:
-  if id=='12':
-   for j in range(5):box((0,-deep*1.21,1.047+.056*j),(.111+.014*j,.010,.020),INK)
-  else:
-   for row in range(4):
-    for col in range(4):
-     if (row+col)%2==0:box(((col-1.5)*.032,-deep*1.215,1.088+row*.047),(.032,.009,.046),INK)
+  if id=='04':
    # Split pointed tails visibly behind the legs, not a solid skirt.
    for a in (-1,1):
     plate([(a*.028,.114,.99),(a*.154,.062,1.016),(a*.204,.089,.605),(a*.080,.167,.485)],jacket,.024)
    stroke([(-.136,-.105,1.344),(-.067,-.178,1.248),(.065,-.174,1.063),(.125,-.124,.935)],.022,'382d3a')
  elif id=='03':
-  plate([(-.045,-deep*1.24,1.253),(.008,-deep*1.24,1.268),(-.003,-deep*1.24,1.215),(.049,-deep*1.24,1.221),(-.022,-deep*1.24,1.139),(-.008,-deep*1.24,1.193),(-.045,-deep*1.24,1.186)],CREAM)
   for a in [-1,1]:box((a*.205,-.178,1.238),(.089,.021,.054),'688da5',(0,a*.06,0))
  elif id=='13':
   stroke([(0,-.139,.91),(0,-.172,1.074),(0,-.209,1.23),(0,-.149,1.373)],.012,'a2aab0')
@@ -249,10 +238,15 @@ def torso():
   box((.129,-.150,1.222),(.055,.014,.052),'c44d50',(0,.11,0))
  # Tailoring lines are projected to each individual's curved garment, never
  # through the fabric. The patterns are geometry, not atlas-dependent faces.
- locate('Trunk','Inked tailoring')
+ locate('Chest','Inked tailoring')
  if id in ['01','03','04','12','14']:
   widths={'01':.063,'03':.104,'04':.063,'12':.074,'14':.06};u=widths[id]
-  insert([(-u*1.3,1.355),(-u*1.13,1.287),(-u*.82,1.085),(-u*.63,.956),(u*.61,.956),(u*.86,1.092),(u*1.20,1.29),(u*1.35,1.355)],shirt,.019)
+  # Fit fabric over the chest rather than bridging the curved body with a floating bib.
+  rows=[(.944,.63),(1.010,.73),(1.085,.84),(1.155,.96),(1.246,1.10),(1.287,1.17),(1.332,1.27),(1.355,1.32)]
+  for (za,wa),(zb,wb) in zip(rows,rows[1:]):
+   for j in range(4):
+    a=-1+j*.5;b=a+.5
+    insert([(u*wa*a,za),(u*wa*b,za),(u*wb*b,zb),(u*wb*a,zb)],shirt,.006)
   for a in [-1,1]:
    seam([(a*u*.63,.956),(a*u*.86,1.095),(a*u*1.18,1.285),(a*u*1.34,1.352)],.006,'ad947f' if id=='14' else '555163',.023)
    if id=='03':
@@ -319,7 +313,8 @@ def limbs(a):
   el.x=a*(off+.046)
  if id=='14' and a==1:wr=V((.204,-.120,.970))
  bones[leg]=('Trunk',pel,knee);bones[calf]=(leg,knee,ankle)
- bones[arm]=('Trunk',sh,el);bones[fore]=(arm,el,wr)
+ bones[arm]=('Chest',sh,el);bones[fore]=(arm,el,wr)
+ bones['Foot'+suffix]=(calf,ankle,V((ankle.x,ankle.y-.16,.085)));bones['Hand'+suffix]=(fore,wr,wr+(wr-el).normalized()*.088)
  locate(leg,'Trouser upper '+suffix)
  lw=.118 if bag else .091
  if id=='13':lw=.137
@@ -336,6 +331,7 @@ def limbs(a):
  locate(calf,'Trouser lower / boots '+suffix)
  if id in ['11','12','14','02']:
   q=knee.lerp(ankle,.68);tube(q,q+V((0,0,-.056)),(lw*.9,lw*.92),(lw*.84,lw*.86),'b2c0b9' if id!='02' else '509790',10)
+ locate('Foot'+suffix,'Foot and ankle '+suffix)
  foot=ankle.x
  rings([(.036,foot,ankle.y-.066,.091,.155),(.083,foot,ankle.y-.071,.093,.162),(.115,foot,ankle.y-.082,.090,.145),(.145,foot,ankle.y-.052,.081,.106),(.195,foot,ankle.y-.011,.078,.084),(.251,foot,ankle.y,.077,.081)],boot,10)
  box((foot,ankle.y-.073,.038),(.185,.319,.048),INK,bevel=.29)
@@ -347,7 +343,7 @@ def limbs(a):
  sleeve=(shirt if id in ['11','14'] else jacket)
  # The shoulder cap starts inside the clavicle. Sleeve, elbow and forearm
  # share a continuous contour instead of stacked cylinders.
- inner=sh+V((-a*.084,.012,.046));top=sh+V((-a*.043,.008,.043))
+ inner=sh+V((-a*.091,.012,.032));top=sh+V((-a*.044,.005,.033))
  loc=[inner,top,sh,sh.lerp(el,.27),sh.lerp(el,.62),sh.lerp(el,.90),el,el.lerp(wr,.16),el.lerp(wr,.42),el.lerp(wr,.77),wr]
  widths=[(.57,.74),(.86,1.01),(1.04,1.12),(1.01,1.10),(.91,1.01),(.69,.76),(.66,.72),(.72,.77),(.76,.79),(.57,.60),(.48,.52)]
  if id=='13':widths=[(.66,.89),(1.03,1.18),(1.16,1.28),(1.14,1.20),(.96,1.07),(.84,.9),(.80,.88),(.86,.95),(.89,.92),(.69,.71),(.56,.59)]
@@ -369,6 +365,7 @@ def limbs(a):
  cuff=wr.lerp(el,.20)
  tube(cuff,wr,ar*.68,ar*.62,('e27a36' if id=='11' else ('e4c157' if id=='02' else ('805d78' if id=='13' else INK))),10)
  # Sculpt knuckles and thumbs; separated forearm swivel keeps punches articulated.
+ locate('Hand'+suffix,'Hands and grip '+suffix)
  t=(wr-el).normalized();hand=wr+t*.044
  # Tangent-aligned palm, four knuckle pads, and an opposed thumb with a
  # separate tip. Fingers lengthen for the guitarist and relaxed hand.
@@ -399,8 +396,9 @@ def limbs(a):
   for sign in [-1,1]:
    zz=gz+.218*sign;link((gx-.101,-.247,zz),(gx+.101,-.247,zz),.017,INK)
    for xx in [-.09,.09]:ell((gx+xx,-.248,zz),(.029,.031,.034),CREAM,8)
+ boot_style(a,ankle,leg,knee,pel);cuff_style(a,sh,el,wr,ar)
 def specials():
- locate('Trunk','Silhouette accessory')
+ locate('Chest','Silhouette accessory')
  if id=='04':
   # Angular double-cut electric guitar, strapped across the torso; open neck and pick guard.
   bx=-.134;bz=.937;y=-.215
@@ -436,10 +434,10 @@ def assemble(row):
  global id,skin,shirt,jacket,pants,boot,hair,sw,hip,scale,vs,cs,joints,faces,parts,bones,active,part
  id,nick,sw,hip,scale,skin,shirt,jacket,pants,boot,hair=row
  bpy.ops.wm.read_factory_settings(use_empty=True)
- vs=[];cs=[];joints=[];faces=[];parts={};bones={'Trunk':(None,V((0,0,.84)),V((0,0,1.38)))}
- torso();locate('Trunk','Face');cap_head()
+ vs=[];cs=[];joints=[];faces=[];parts={};bones={'Trunk':(None,V((0,0,.84)),V((0,0,.985))),'Chest':('Trunk',V((0,0,.985)),V((0,-.012,1.39))),'Neck':('Chest',V((0,-.022,1.402)),V((0,-.024,1.71)))}
+ torso();locate('Neck','Face');cap_head();face_planes()
  for a in [-1,1]: limbs(a)
- specials()
+ specials();wardrobe()
  mesh=bpy.data.meshes.new('Painted silhouette');mesh.from_pydata(vs,[],faces);mesh.update()
  # Skin and fabric use continuous surface normals; jewellery, shoulder studs
  # and accessories retain their hard editorial edges.
@@ -449,7 +447,12 @@ def assemble(row):
  for poly in mesh.polygons:
   if poly.vertices[0] in smooth_ids and len(poly.vertices)==4:poly.use_smooth=True
  attr=mesh.color_attributes.new(name='Ink',type='BYTE_COLOR',domain='POINT')
- for i,val in enumerate(cs):attr.data[i].color=val
+ for i,val in enumerate(cs):
+  n=mesh.vertices[i].normal;f=n.x*(-.60)+n.y*(-.30)+n.z*.73
+  # Sculpt a second ink value under turned planes. Baked vertex colour travels
+  # with fabric; neither game lighting nor distant paper grain erases the cut.
+  shade=.76 if f<-.48 else (.89 if f<-.05 else (1.065 if f>.55 else .99))
+  attr.data[i].color=(min(1,val[0]*shade),min(1,val[1]*shade),min(1,val[2]*(shade+.035 if f<-.48 else shade)),1)
  uv=mesh.uv_layers.new(name='Solid ink')
  # This project's material treats UV>0 as the legacy atlas; use vertex colours throughout.
  for uvp in uv.data:uvp.uv=(0,0)
@@ -470,6 +473,7 @@ def assemble(row):
     b1,b2,f=v;w=(1-f if name==b1 else (f if name==b2 else 0))
     if w>0:g.add([i],w,'REPLACE')
  for name,ids in parts.items():obj.vertex_groups.new(name='Select: '+name).add(ids,1,'REPLACE')
+ author_actions(ob)
  ob.show_in_front=False;ob.data.display_type='STICK';ob['Character']=nick;ob['Units']='metres; normalised RTS silhouette';obj['Edit tips']='Use Select: groups for individual wardrobe and face parts. One render surface.'
  obj.select_set(True);ob.select_set(True)
  bpy.context.view_layer.objects.active=obj
@@ -480,6 +484,9 @@ def assemble(row):
     sp=ar.spaces.active;sp.shading.color_type='VERTEX';sp.shading.light='STUDIO';sp.overlay.show_overlays=False;sp.region_3d.view_distance=3.45;sp.region_3d.view_location=(0,0,.95);sp.region_3d.view_rotation=Quaternion((1,0,0),math.radians(80));sp.region_3d.view_perspective='ORTHO'
  bpy.context.preferences.filepaths.save_version=0
  bpy.ops.wm.save_as_mainfile(filepath=str(P/'tools'/'characters'/(id+'-'+nick.replace(' ','-')+'.blend')),compress=True)
- bpy.ops.export_scene.gltf(filepath=str(P/'assets'/('crew'+id+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_animations=False,export_all_influences=False)
+ bpy.ops.export_scene.gltf(filepath=str(P/'assets'/('crew'+id+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='ACTIONS',export_optimize_animation_size=True,export_all_influences=False)
  print('CHARACTER',id,nick,len(vs),'v',sum(len(f)-2 for f in faces),'triangles',len(bones),'joints')
-for row in S:assemble(row)
+for helper in ['crew_couture.py','crew_motion.py']:
+ exec(compile((P/'tools'/helper).read_text(),helper,'exec'),globals())
+for row in S:
+ if not os.environ.get('CREW_ID') or row[0]==os.environ['CREW_ID']:assemble(row)

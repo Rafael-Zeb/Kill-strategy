@@ -209,6 +209,8 @@ func prop(e):
 		meshes[name_key]=Kit.new().deposit(e.k) if e.kind=="node" else Kit.new().structure(e.k,e.side,e.level)
 	return meshes[name_key]
 
+const CrewPerformance=preload("res://game/crew_performance.gd")
+
 func make(e):
 	var v={"root":Node3D.new(),"level":e.level,"limbs":{}}
 	add_child(v.root)
@@ -225,6 +227,7 @@ func make(e):
 		var rigs=model.find_children("*","Skeleton3D",true,false)
 		if rigs:
 			v.rig=rigs[0]
+			CrewPerformance.prepare(model,v)
 			v.joints={}
 			for j in v.rig.get_bone_count():
 				var joint=String(v.rig.get_bone_name(j))
@@ -326,6 +329,13 @@ func animate(v,e,s,dt):
 	# world movement and all gameplay state still update at their normal rate.
 	if v.has("rig") and not camera.is_position_in_frustum(xyz(e.p,1.05)):
 		v.rig_sleeping=true
+		return
+	if v.has("performance"):
+		# Pelvis, chest, neck, feet and hands are keyed in the authored clips.
+		# Do not double-apply the old whole-model bounce, lean or hit reaction.
+		body.position=Vector3(0,-.010,0)
+		body.rotation=Vector3.ZERO
+		CrewPerformance.update(v,e,s,render_time,elapsed,dt)
 		return
 	var woke_up=v.get("rig_sleeping",false)
 	if woke_up: v.rig_sleeping=false
