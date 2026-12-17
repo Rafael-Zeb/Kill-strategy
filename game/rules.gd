@@ -13,7 +13,7 @@ const SKILL = [
 # Cash, HP, damage per hit, reach, speed, training seconds, minimum HQ, interval.
 const WORKER=[50,16,0,0,1.9,10,1,1]
 const MEN = [
-	[WORKER,[40,30,5,1,2.875,12,1,1.0],[55,21,4,4.5,2.3,15,1,1.2],[85,80,6,1,1.15,22,2,1.5],[110,26,2,6,1.15,26,3,0.5]],
+	[WORKER,[40,31,5,1,2.875,12,1,1.0],[55,21,4,4.5,2.3,15,1,1.2],[85,80,6,1,1.15,22,2,1.5],[110,26,2,6,1.15,26,3,0.5]],
 	[WORKER,[45,36,6,1,2.10,13,1,1.2],[60,25,6,5,1.65,17,1,1.4],[90,96,7,1,1.08,24,2,1.8],[120,30,2,6,1.0,29,3,0.5]]
 ]
 const CAPTAINS=["Эхо","Бастион"]
@@ -26,7 +26,7 @@ const DURATION=6.0
 const SQUAD_RADIUS=5.5
 const SQUAD_LIMIT=5
 const CHORUS_SPEED=1.48
-const BRACE_DAMAGE=0.72
+const BRACE_DAMAGE=0.82
 const START_CASH=130
 const START_SCRAP=80
 const POP=[1,1,1,2,2]

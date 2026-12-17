@@ -38,7 +38,7 @@ func _init(t,side,source,now):
 
 func panel(side,a,b,street):
 	var w={"id":-(1+team*100+sections.size()),"team":team,"side":side,"kind":"wall","k":0,"p":a.lerp(b,0.5),
-		"a":a,"b":b,"r":0.45,"hp":R.PANEL_HP,"maxhp":R.PANEL_HP,"hit":-2.0,"street":street,
+		"a":a,"b":b,"r":0.45,"hp":R.PANEL_HP,"maxhp":R.PANEL_HP,"hit":-10.0,"first_hit":-1.0,"street":street,
 		"gate":street and int((a.x+b.x)*0.5) in R.GATES,"length":roundi(a.distance_to(b))+1}
 	sections.append(w)
 	return w

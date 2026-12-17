@@ -36,7 +36,8 @@ func _initialize():
 			maxi(0,s.brains[side].change_log.size()-1),maxi(0,s.brains[1-side].change_log.size()-1),
 			p.captains,o.captains,p.calls,o.calls,s.breaches.size(),breach_elapsed,
 			s.restored.size(),snappedf(s.restored.front(),0.1) if s.restored else -1,
-			s.turning[0] if s.turning else -1]
+			s.turning[0] if s.turning else -1,
+			snappedf(s.breaches.front()[0]-s.breaches.front()[3],0.1) if s.breaches else -1]
 		print("DETAIL ",",".join(detail))
 		print("END ",n," ",s.victory if s.victory else "timeout")
 		print("GAME ",",".join(row)," ",Time.get_ticks_msec()-start)

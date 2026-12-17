@@ -485,7 +485,7 @@ func break_wall(w,attacker):
 			var cell=Vector2i(x,R.FRONT[t])
 			grid.set_point_solid(cell,false)
 			if forts[1-t]: forts[1-t].nav.set_point_solid(cell,false)
-		breaches.append([time,t,w.id])
+		breaches.append([time,t,w.id,w.first_hit])
 		turning=[time,"%s: пролом в обороне — путь к штабу открыт"%R.SIDE[w.side]]
 	walls.erase(w.id)
 	revision+=1
@@ -815,6 +815,7 @@ func damage(e,amt,attacker):
 		elif e.side and not ranged: amt*=0.85
 	if e.kind=="man" and e.side==1 and e.buff>time: amt*=R.BRACE_DAMAGE
 	if contact<0 and e.kind=="man" and e.k>0 and attacker.kind=="man": contact=roundi(time)
+	if e.kind=="wall" and e.first_hit<0: e.first_hit=time
 	e.hp-=amt
 	e.hit=time
 	if attacker.kind=="man":

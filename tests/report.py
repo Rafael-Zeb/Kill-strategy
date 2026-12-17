@@ -90,7 +90,9 @@ def detail_report(path, matches):
     print("Первые направления, включая -1:", dict(Counter(r[k] for r in rows for k in ("p_route", "s_route"))))
     for k in ["p_changes", "s_changes", "p_captains", "s_captains", "p_calls", "s_calls", "breaches", "rebuilds"]:
         print(k, sum(int(r[k]) for r in rows), "в матчах", sum(int(r[k]) > 0 for r in rows))
-    for k in ["first_break_from_tier3", "first_rebuild_time"]:
+    for k in ["first_break_from_tier3", "first_rebuild_time", "first_break_from_hit"]:
+        if k not in rows[0]:
+            continue
         a = [float(r[k]) for r in rows if float(r[k]) >= 0]
         print(k, "n", len(a), "медиана, с", median(a) if a else "—")
 
