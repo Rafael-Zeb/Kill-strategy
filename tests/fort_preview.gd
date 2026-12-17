@@ -24,8 +24,8 @@ func run():
 	var t=s.teams[0]
 	t.cash=5000
 	t.scrap=5000
-	var b=s.house(0,4,Vector2(26,54),true)
-	var other=s.house(0,1,Vector2(32,56),false)
+	var b=s.house(0,4,Vector2(26,64),true)
+	var other=s.house(0,1,Vector2(32,66),false)
 	other.built=0.46
 	other.hp=20
 	s.raise_level(t.hq)
@@ -34,16 +34,16 @@ func run():
 	s.enqueue(b,"train",2)
 	for i in 65: s.production(b)
 	game.choose([b])
-	await shot("district-work",Vector2(29,53),17)
+	await shot("district-work",Vector2(29,63),17)
 	s.raise_level(t.hq)
 	for i in 85: s.production(b)
 	other.built=1
 	other.hp=other.maxhp
 	game.choose([])
-	await shot("district-fort",Vector2(30,55),25)
-	await shot("district-tower",Vector2(35,50),13)
+	await shot("district-fort",Vector2(30,65),25)
+	await shot("district-tower",Vector2(35,60),13)
 	game.act("build")
-	await shot("district-build",Vector2(30,56),23)
+	await shot("district-build",Vector2(30,66),23)
 	game.choose([])
 	for team in 2:
 		for i in 46:
@@ -51,7 +51,7 @@ func run():
 			u.p=Vector2(27+i%7,36+(1 if team==0 else -1)*(1+int(i/7)))
 			s.reset(u,"hold")
 	s.refresh_sight()
-	await shot("district-stress",Vector2(30,36),21)
+	await shot("district-stress",Vector2(30,41),21)
 	var total=0
 	var peak=0
 	for i in 120:

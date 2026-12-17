@@ -157,7 +157,7 @@ void project(const string &path) {
                     V d={uv2[i][0]-focus[0],0,uv2[i][1]-focus[1]};
                     float width=2.24f+(6.6f-2.24f)*smooth(8,41,distance);
                     float cut=smooth(1.05f,3.8f,d.dot(toward))*(1-smooth(width,width+3,abs(d.x*toward.z-d.z*toward.x)))*(1-.68f*smooth(41,67,distance));
-                    float terrain=.32f*clamp(14.5f-abs(uv2[i][1]-36.f),0.f,9.f);
+                    float terrain=.32f*clamp(14.5f-abs(uv2[i][1]-41.f),0.f,9.f);
                     p.y=p.y*(1-cut)+(terrain+.076f*p.y)*cut;
                 }
                 V view=camera.local(p);

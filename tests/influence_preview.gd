@@ -31,7 +31,7 @@ func run():
 		for i in 7:
 			var u=s.recruit(h,[1,3,1,2,4,2,1][i])
 			u.p=Vector2(28.3+i%3*1.6,36+(1 if not team else -1)*(1.08+int(i/3)*1.46))
-			s.move(u,Vector2(30,36),"advance")
+			s.move(u,Vector2(30,41),"advance")
 	s.zones[0].owner=0
 	s.zones[2].owner=1
 	s.refresh_sight()
@@ -39,7 +39,7 @@ func run():
 	game.zoom_target=24
 	w.zoom=24
 	w.distance_frame=24
-	game.center_on(Vector2(30,36))
+	game.center_on(Vector2(30,41))
 	if movie:
 		# Use --write-movie at 30 fps. Avoid changing the battle between shots.
 		for frame in 532:

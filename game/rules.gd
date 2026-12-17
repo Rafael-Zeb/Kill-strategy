@@ -87,11 +87,16 @@ static func job_rate(b,kind,club_owner):
 	if kind=="train" and b.k==4 and club_owner==b.team: return CLUB_RATE
 	return 1.0
 
-const SIZE = Vector2i(60,72)
-const BASE = [Vector2(30,60),Vector2(30,12)]
+# Insert five traversable rows at each approach, just outside the original
+# game's central district. The central 27 rows translate together by +5;
+# the northern local base stays put and the southern one translates by +10.
+const SIZE = Vector2i(60,82)
+const MID = 41
+const CITY_END = SIZE.y-5
+const BASE = [Vector2(30,70),Vector2(30,12)]
 # The street blocks close off the sides. Leave three entrances facing the crossing.
-const FRONT=[50,22]
-const TOWER_SITE=[Vector2(35,52),Vector2(35,20)]
+const FRONT=[60,22]
+const TOWER_SITE=[Vector2(35,62),Vector2(35,20)]
 const GATES=[20,30,40]
 const PANEL_HP=35.0
 const PANELS=[Vector2i(15,18),Vector2i(19,21),Vector2i(22,25),Vector2i(26,28),Vector2i(29,31),
@@ -102,35 +107,35 @@ static func fence_runs(level):
 	return [Vector2i(15,18),Vector2i(23-extra,28),Vector2i(32,37+extra),Vector2i(42,45)]
 
 # The same integer footprints drive collision, architecture, and the radar.
-const LANES = [Vector2(19,45),Vector2(30,45),Vector2(41,45)]
+const LANES = [Vector2(19,50),Vector2(30,50),Vector2(41,50)]
 const LOCATIONS = ["Рынок","Радио","Клуб"]
 const CONDITIONS=["Классика","Эфир","Подполье"]
 const PREVIEW=["Два банка у Рынка. Три обычных улицы.","Дополнительные банки на подходах к Радио.","Дополнительные банки у Клуба, лом у Радио."]
-const DISTRICTS = [Vector2(19,36),Vector2(30,36),Vector2(41,36)]
+const DISTRICTS = [Vector2(19,MID),Vector2(30,MID),Vector2(41,MID)]
 const BENEFITS = ["+$20 в минуту","+3 к обзору отрядов","+20% к скорости найма бойцов"]
 const ZONE_RADIUS=3.0
 const CAPTURE=15.0
 const CONTROL_TIME=120.0
 const TERRAIN = [
-	Rect2i(0,0,15,72),Rect2i(46,0,14,72),
-	Rect2i(15,0,31,5),Rect2i(15,68,31,4),
-	Rect2i(22,34,5,5),Rect2i(34,34,5,5),
-	Rect2i(23,25,4,6),Rect2i(34,25,5,6),
-	Rect2i(23,42,4,6),Rect2i(34,42,5,6),
-	Rect2i(15,14,4,8),Rect2i(42,51,4,8),
-	Rect2i(15,51,5,6),Rect2i(41,16,5,6),
-	Rect2i(15,63,6,5),Rect2i(40,5,6,5),
-	Rect2i(40,63,6,5),Rect2i(15,5,6,5)
+	Rect2i(0,0,15,82),Rect2i(46,0,14,82),
+	Rect2i(15,0,31,5),Rect2i(15,78,31,4),
+	Rect2i(22,39,5,5),Rect2i(34,39,5,5),
+	Rect2i(23,30,4,6),Rect2i(34,30,5,6),
+	Rect2i(23,47,4,6),Rect2i(34,47,5,6),
+	Rect2i(15,14,4,8),Rect2i(42,61,4,8),
+	Rect2i(15,61,5,6),Rect2i(41,16,5,6),
+	Rect2i(15,73,6,5),Rect2i(40,5,6,5),
+	Rect2i(40,73,6,5),Rect2i(15,5,6,5)
 ]
-const GATE = Vector2(30,36)
+const GATE = Vector2(30,MID)
 # Ramps across the inner blocks, flat lots at the bases.
 static func altitude(z:float) -> float:
-	return clampf(14.5-absf(z-36.0),0.0,9.0)*0.32
+	return clampf(14.5-absf(z-MID),0.0,9.0)*0.32
 
 static func route(index:int,team:int) -> Array:
 	var x=LANES[index].x
-	var path=[Vector2(x,49),Vector2(x,41),DISTRICTS[index],Vector2(x,31),Vector2(x,23)]
-	if index==1: path=[Vector2(30,46),GATE,Vector2(30,26)]
+	var path=[Vector2(x,59),Vector2(x,54),Vector2(x,46),DISTRICTS[index],Vector2(x,36),Vector2(x,28),Vector2(x,23)]
+	if index==1: path=[Vector2(30,51),GATE,Vector2(30,31)]
 	if team: path.reverse()
 	path.append(BASE[1-team])
 	return path

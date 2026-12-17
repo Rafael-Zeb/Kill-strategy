@@ -73,7 +73,7 @@ func scout_street(s,u,goods):
 	if not goods and s.condition: lanes.append(s.condition)
 	for lane in lanes:
 		var point=R.LANES[lane]
-		if t: point.y=72-point.y
+		if t: point.y=R.SIZE.y-point.y
 		if s.explored(t,point): continue
 		s.move(u,point)
 		scout=u.id
@@ -133,8 +133,8 @@ func think(s):
 		urgent=home.size()<=attackers
 	if s.condition and not threat and not field_worker and crew.size()>=4 and sec>65:
 		for node in s.all.values():
-			if node.kind!="node" or node.k or node.p.x<30 or absf(node.p.y-36)>10: continue
-			if (node.p.y-36)*(1 if not t else -1)<=0 or not s.visible(t,node.p): continue
+			if node.kind!="node" or node.k or node.p.x<30 or absf(node.p.y-R.MID)>10: continue
+			if (node.p.y-R.MID)*(1 if not t else -1)<=0 or not s.visible(t,node.p): continue
 			for courier in crew:
 				if courier.goods==0 and courier.order=="gather" and not courier.load:
 					s.assign(courier,node)
@@ -155,7 +155,7 @@ func lead(s,team,men,threat,urgent):
 	if group.size()<2: return
 	var contact=group.any(func(v):return v.hit>s.time-2 or v.focus!=0)
 	var running=group.filter(func(v):return v.moving).size()>=2
-	if team.side==0 and running and (contact or threat or absf(u.p.y-36)<14):
+	if team.side==0 and running and (contact or threat or absf(u.p.y-R.MID)<14):
 		s.call_squad(t)
 	if team.side==1 and contact: s.call_squad(t)
 

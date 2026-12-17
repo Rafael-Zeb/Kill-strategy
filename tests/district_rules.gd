@@ -50,7 +50,7 @@ func defense(t):
 		s.all.erase(source.id)
 		check(not s.supply(crew[k],k),"Do not select a hidden deposit")
 		var scout=s.recruit(h,1)
-		scout.p=Vector2(19 if not k else 41,36+9*dir)
+		scout.p=Vector2(19 if not k else 41,R.MID+9*dir)
 		s.refresh_sight()
 		s.all.erase(scout.id)
 		s.refresh_sight()
@@ -58,7 +58,7 @@ func defense(t):
 		crew[k].goods=k
 		s.labor(crew[k])
 		var public_lot=s.all.get(crew[k].target)
-		check(public_lot and public_lot.p.y==36+8*dir,"Nearest neutral source")
+		check(public_lot and public_lot.p.y==R.MID+8*dir,"Nearest neutral source")
 		s.block(public_lot,false)
 		s.all.erase(public_lot.id)
 		s.labor(crew[k])
@@ -108,7 +108,7 @@ func parallel_jobs():
 	var t=s.teams[0]
 	t.cash=5000
 	t.scrap=5000
-	var b=s.house(0,4,Vector2(24,54),true)
+	var b=s.house(0,4,Vector2(24,64),true)
 	for i in 5: check(s.enqueue(b,"train",2),"Queue fighter")
 	check(s.enqueue(b,"up") and not s.enqueue(b,"up"),"Upgrade despite full queue")
 	for i in 50: s.production(b)
@@ -120,15 +120,15 @@ func parallel_jobs():
 	s.enqueue(b,"up")
 	for i in 150: s.production(b)
 	check(b.level==2 and s.army(0).size()==1 and b.jobs.size()==4 and absf(b.jobs[0].left-(30.0/1.3-20.0)*0.8)<0.03,"Preserve training fraction")
-	var exchange=s.house(0,3,Vector2(24,56),true)
-	s.house(0,3,Vector2(24,64),true)
+	var exchange=s.house(0,3,Vector2(24,66),true)
+	s.house(0,3,Vector2(24,74),true)
 	s.raise_level(exchange)
 	var worker=s.units(0,0)[0]
 	var before=t.cash
 	worker.load=10
 	s.deliver(worker,t.hq)
 	check(t.cash-before==13,"Only highest exchange bonus reaches HQ")
-	var garage=s.house(0,5,Vector2(30,65),true)
+	var garage=s.house(0,5,Vector2(30,75),true)
 	s.raise_level(t.hq)
 	check(s.enqueue(garage,"tech",1) and s.enqueue(garage,"up"),"Workshop queues")
 	for i in 250: s.production(garage)

@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HQ separation 58.0 (+20.83% vs 48); half 29.0
+CHECKS 511 FAILURES 0

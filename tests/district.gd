@@ -40,21 +40,21 @@ func run():
 	s.tick=250
 	game.set_process(false)
 	w.sync(s,0.12)
-	camera(Vector2(30,36),18)
+	camera(Vector2(30,41),18)
 	await shot("cross")
 	camera(Vector2(30,34.8),5.1)
 	await shot("close")
-	camera(Vector2(30,36),37)
+	camera(Vector2(30,41),37)
 	await shot("overview")
-	camera(Vector2(30,64),5.1)
+	camera(Vector2(30,74),5.1)
 	await shot("baseclose")
-	camera(Vector2(30,43),5.1)
+	camera(Vector2(30,48),5.1)
 	await shot("street")
 	w.street_yaw=PI-0.18
 	camera(Vector2(30,38.5),5.2)
 	await shot("reverse")
 	w.street_yaw=0.07
-	camera(Vector2(30,36),17)
+	camera(Vector2(30,41),17)
 	game.set_process(true)
 	for u in s.army(0)+s.army(1): s.reset(u,"idle")
 	for i in 12:

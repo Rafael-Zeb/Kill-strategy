@@ -19,7 +19,7 @@ func run():
 	game.act("build")
 	await shot("site")
 	game.act("site4")
-	game.command(game.world.project(Vector2(28,54)),false)
+	game.command(game.world.project(Vector2(28,64)),false)
 	print("Barracks ",game.s.building(0,4,false)!=null)
 	for i in 480: game.s.step()
 	game.act("train1")
@@ -32,7 +32,7 @@ func run():
 	for i in 680: game.s.step()
 	game.center_on(Vector2(30,12))
 	await shot("fight")
-	game.center_on(Vector2(30,52))
+	game.center_on(Vector2(30,62))
 	var s=game.s
 	var bar=s.building(0,4)
 	for side in 2:

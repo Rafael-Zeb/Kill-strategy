@@ -2,7 +2,7 @@ extends Node3D
 const Kit=preload("res://game/kit.gd")
 const R=preload("res://game/rules.gd")
 var camera=Camera3D.new()
-var center=Vector2(30,60)
+var center=R.BASE[0]
 var zoom=20.0
 var views={}
 var meshes={}
@@ -57,7 +57,7 @@ func ground(q):
 	# Intersect the actual five road segments. Picking also works looking up the hill.
 	var closest=INF
 	var result=center
-	var edges=[-90.0,21.5,30.5,41.5,50.5,162.0]
+	var edges=[-90.0,R.MID-14.5,R.MID-5.5,R.MID+5.5,R.MID+14.5,172.0]
 	for i in 5:
 		var low=edges[i]
 		var high=edges[i+1]
@@ -73,7 +73,7 @@ func ground(q):
 	return result
 
 func camera_update():
-	center=center.clamp(Vector2(15,5),Vector2(45,67))
+	center=center.clamp(Vector2(15,5),Vector2(45,R.CITY_END))
 	var close=1.0-smoothstep(5.2,15.5,distance_frame)
 	var pitch=deg_to_rad(lerpf(43.0,16.0 if filming and siege_shot else 3.5,close))
 	yaw=street_yaw if filming else lerpf(0.315,wrapf(street_yaw,-PI,PI),close)
@@ -99,6 +99,8 @@ func mesh_node(m,parent=self):
 func material(district=false,ground_plane=false,wardrobe=false):
 	var mat=ShaderMaterial.new()
 	mat.shader=PRINT
+	mat.set_shader_parameter("map_extent",Vector2(R.SIZE))
+	mat.set_shader_parameter("middle",float(R.MID))
 	mat.set_shader_parameter("shops",SHOPS)
 	mat.set_shader_parameter("crew",preload("res://assets/crew.png"))
 	mat.set_shader_parameter("lot",preload("res://assets/lot.png"))
@@ -528,8 +530,8 @@ func sync(s,dt,subtick=0.0):
 		memory.update(s.seen[0])
 	# Keep the entire consist off-screen at both ends of the loop.
 	var train_x=fmod(s.time+subtick+42,60)*6.0-21.0
-	train.visible=train_x<65 and (distance_frame>10 or absf(camera.position.z-67)>1.65)
-	train.position=Vector3(train_x,0,67)
+	train.visible=train_x<65 and (distance_frame>10 or absf(camera.position.z-R.CITY_END)>1.65)
+	train.position=Vector3(train_x,0,R.CITY_END)
 	update_fences(s)
 	update_claims(s)
 	for id in views.keys():
@@ -608,7 +610,7 @@ func drag_to(anchor:Vector2,screen:Vector2):
 	for i in 7:
 		var origin=camera.project_ray_origin(screen)
 		var offset=point-(origin+ray*((point.y-origin.y)/ray.y))
-		var next=(center+Vector2(offset.x,offset.z)).clamp(Vector2(15,5),Vector2(45,67))
+		var next=(center+Vector2(offset.x,offset.z)).clamp(Vector2(15,5),Vector2(45,R.CITY_END))
 		if next.distance_squared_to(center)<0.00000001: break
 		center=next
 		camera_update()

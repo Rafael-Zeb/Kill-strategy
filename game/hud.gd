@@ -899,8 +899,8 @@ func minipos(p):
 func minimap():
 	map_rect=Rect2(12,size.y-BOTTOM+9,104,104)
 	draw_rect(map_rect,Color("30283c"))
-	for j in range(0,72,2):
-		for i in range(0,60,2):
+	for j in range(0,R.SIZE.y,2):
+		for i in range(0,R.SIZE.x,2):
 			if s.sight[0].get_pixel(i,j).r>0: draw_rect(Rect2(minipos(Vector2(i,j)),map_rect.size/Vector2(R.SIZE)*2.02),Color("50455d"))
 	if not s.visible(0,R.BASE[1]):
 		var goal=minipos(R.BASE[1])

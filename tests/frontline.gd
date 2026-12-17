@@ -25,7 +25,7 @@ func clocks(side):
 			team.scrap=10000
 			s.raise_level(team.hq)
 			s.raise_level(team.hq)
-			var b=s.house(0,4,Vector2(27,54),true)
+			var b=s.house(0,4,Vector2(27,64),true)
 			b.level=level
 			var seconds=R.MEN[side][k][5]/1.3*[0,1.0,0.8,0.65][level]
 			s.enqueue(b,"train",k)
@@ -38,10 +38,10 @@ func clocks(side):
 	var h=s.teams[0].hq
 	s.teams[0].cash=10000
 	s.teams[0].scrap=10000
-	var a=s.house(0,4,Vector2(28,54),true)
-	var b=s.house(0,4,Vector2(33,54),true)
-	s.house(0,1,Vector2(26,65),true)
-	s.house(0,1,Vector2(34,65),true)
+	var a=s.house(0,4,Vector2(28,64),true)
+	var b=s.house(0,4,Vector2(33,64),true)
+	s.house(0,1,Vector2(26,75),true)
+	s.house(0,1,Vector2(34,75),true)
 	for barracks in [a,b]:
 		for i in 5: check(s.enqueue(barracks,"train",1),"Five jobs")
 	check(not s.enqueue(a,"train",1),"Sixth denied")

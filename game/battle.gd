@@ -83,14 +83,14 @@ func _init(faction=0, difficulty=1, sparring=-1, variant=0, seed_value=0):
 		seen.append(Image.create_empty(R.SIZE.x,R.SIZE.y,false,Image.FORMAT_R8))
 		sight.append(Image.create_empty(R.SIZE.x,R.SIZE.y,false,Image.FORMAT_R8))
 		# Mirrored bank and scrapyard deposits on each side of the three districts.
-		var z=60 if i==0 else 12
+		var z=R.BASE[i].y
 		resource(0,Vector2(22,z),1800)
 		resource(1,Vector2(38,z),1400)
-		resource(0,Vector2(17,44 if i==0 else 28),1200)
+		resource(0,Vector2(17,R.MID+(8 if i==0 else -8)),1200)
 		var dz=1 if i==0 else -1
 		var distance=8 if not condition else 7+posmod(map_seed,2)
-		resource(1,Vector2(32 if condition==2 else 43,36+distance*dz),900)
-		if condition: resource(0,Vector2(32 if condition==1 else 43,36+distance*dz),650)
+		resource(1,Vector2(32 if condition==2 else 43,R.MID+distance*dz),900)
+		if condition: resource(0,Vector2(32 if condition==1 else 43,R.MID+distance*dz),650)
 	for i in 2:
 		var b = house(i,0,R.BASE[i],true)
 		teams[i].hq = b
@@ -275,7 +275,7 @@ func supply(u,k,known_only=true):
 		if e.kind!="node" or e.k!=k: continue
 		if known_only and not explored(u.team,e.p): continue
 		if e.hp<=0: continue
-		if (e.p.y-36)*(1 if u.team==0 else -1)<=0: continue
+		if (e.p.y-R.MID)*(1 if u.team==0 else -1)<=0: continue
 		var d=u.p.distance_squared_to(e.p)
 		if d>=distance: continue
 		var end=free_cell(e.p.move_toward(u.p,e.r+0.6))
@@ -317,7 +317,7 @@ func plan_yard(t):
 	# A private grid keeps placement previews from changing live paths. Test
 	# against the final gates and tower even before the first HQ upgrade.
 	var yard=AStarGrid2D.new()
-	yard.region=Rect2i(15,50 if t==0 else 5,31,18)
+	yard.region=Rect2i(15,R.FRONT[0] if t==0 else 5,31,18)
 	yard.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
 	yard.update()
 	for y in range(yard.region.position.y,yard.region.end.y):
@@ -336,7 +336,7 @@ func entries_open(t,k,p):
 	var key=Vector3i(int(p.x),int(p.y),k)
 	if site_cache.has(key): return site_cache[key]
 	var yard=plans[t]
-	var approach=Vector2i(30,57 if t==0 else 15)
+	var approach=Vector2i(30,R.BASE[t].y+(-3 if t==0 else 3))
 	var radius=R.BUILD[k][5]
 	footprint(yard,p,radius,true)
 	var ok=not yard.is_point_solid(approach)
@@ -358,7 +358,7 @@ func site(t,k,p):
 		if absf(p.y-R.FRONT[side])<a[5]+0.6: return "Здесь пройдёт ограждение"
 		if p.distance_to(R.TOWER_SITE[side])<a[5]+R.BUILD[6][5]+0.65: return "Площадка вышки"
 	if not visible(t,p): return "Разведайте территорию"
-	if absf(p.y-36)<5+a[5]:
+	if absf(p.y-R.MID)<5+a[5]:
 		return "Оставьте проезд на перекрёстке"
 	if free_cell(p)!=Vector2i(p) or p.x<a[5]+1 or p.y<a[5]+1 or p.x>R.SIZE.x-a[5]-1 or p.y>R.SIZE.y-a[5]-1: return "Здесь нельзя строить"
 	for rect in R.TERRAIN:
@@ -367,7 +367,7 @@ func site(t,k,p):
 		if e.kind!="man" and p.distance_to(e.p)<a[5]+e.r+0.65: return "Место занято"
 		if e.kind=="man" and e.team!=t and p.distance_to(e.p)<a[5]+e.r: return "Место занято"
 	if k!=6 and (p.y>R.FRONT[0] or p.y<R.FRONT[1]):
-		if not entries_open(0 if p.y>36 else 1,k,p): return "Оставьте проход от штаба к воротам"
+		if not entries_open(0 if p.y>R.MID else 1,k,p): return "Оставьте проход от штаба к воротам"
 	return ""
 
 func build_cost(t,k):
@@ -755,7 +755,7 @@ func refresh_sight():
 	for e in all.values():
 		if e.team<0: continue
 		var radius=13 if e.kind=="house" and e.k==0 else (10 if e.kind=="house" else R.VISION)
-		if e.p.x<22 and absf(e.p.y-36)<14: radius=8 if e.kind=="man" else 5
+		if e.p.x<22 and absf(e.p.y-R.MID)<14: radius=8 if e.kind=="man" else 5
 		if e.kind=="man" and zones[1].owner==e.team: radius+=3
 		positions.append(Vector4i(roundi(e.p.x),roundi(e.p.y),e.team,radius))
 	for zone in zones:
@@ -1092,7 +1092,7 @@ func influence():
 	var duration=roundi(R.CAPTURE/STEP)
 	var counts=[Vector2i.ZERO,Vector2i.ZERO,Vector2i.ZERO]
 	for u in all.values():
-		if u.kind!="man" or u.k==0 or absf(u.p.y-36)>R.ZONE_RADIUS: continue
+		if u.kind!="man" or u.k==0 or absf(u.p.y-R.MID)>R.ZONE_RADIUS: continue
 		var i=clampi(roundi((u.p.x-19)/11.0),0,2)
 		if u.p.distance_squared_to(zones[i].p)<=R.ZONE_RADIUS*R.ZONE_RADIUS:
 			counts[i][u.team]+=1

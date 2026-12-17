@@ -14,6 +14,8 @@ uniform vec3 centre_light;
 uniform vec3 east_light;
 uniform vec3 flash_point = vec3(0.);
 uniform vec3 flash_color = vec3(0.);
+uniform vec2 map_extent;
+uniform float middle;
 uniform bool city = false;
 uniform bool ground = false;
 uniform bool construction = false;
@@ -42,7 +44,7 @@ void vertex(){
 		float sector=mix(2.24,6.6,smoothstep(8.0,41.0,scale));
 		float front=smoothstep(1.05,3.8,forward);
 		float field=1.0-smoothstep(sector,sector+3.0,lateral);
-		float terrain=0.32*clamp(14.5-abs(UV2.y-36.),0.,9.);
+		float terrain=0.32*clamp(14.5-abs(UV2.y-middle),0.,9.);
 		float zoomed_out=smoothstep(41.0,67.0,scale);
 		float cut=front*field*(1.0-zoomed_out*0.68);
 		VERTEX.y=mix(VERTEX.y,terrain+0.076*VERTEX.y,cut);
@@ -82,7 +84,7 @@ void fragment(){
 	}else if(UV.x< -8.5){
 		glow=0.72+0.24*sin(TIME*3.4+local_p.z*2.);
 	}else if(UV.x< -5.0){
-		float cycle=mod(TIME+step(36.0,world.z)*5.5,11.0);
+		float cycle=mod(TIME+step(middle,world.z)*5.5,11.0);
 		float bulb=cycle<5.5?6.0:(cycle<9.6?8.0:7.0);
 		bool on=abs(UV.x+bulb)<0.2;
 		col*=on?1.0:0.115;
@@ -99,10 +101,10 @@ void fragment(){
 	}
 	float fade=1.0;
 	if(city){
-		if(abs(world.z-36.)<9.){
+		if(abs(world.z-middle)<9.){
 			float x=world.x<24.5?19.:(world.x<35.5?30.:41.);
 			vec3 tint=x<25.?west_light:(x>35.?east_light:centre_light);
-			vec2 local=(world.xz-vec2(x,36.))*vec2(1.,.72);
+			vec2 local=(world.xz-vec2(x,middle))*vec2(1.,.72);
 			float spill=1.-smoothstep(2.,5.5,length(local));
 			col+=tint*spill*(.08+col*.54)*(.94+.06*sin(TIME*4.+x));
 		}
@@ -111,7 +113,7 @@ void fragment(){
 			float falloff=max(0.,1.-.058*dot(radius,radius));
 			col+=flash_color*flash_point.z*falloff*falloff*(col+.16);
 		}
-		vec2 uv=(world.xz+0.5)/vec2(60.0,72.0);
+		vec2 uv=(world.xz+0.5)/map_extent;
 		float lit=texture(sight_map,uv).r;
 		float seen=texture(explored_map,uv).r;
 		fade=mix(ground?0.19:0.49,1.0,0.37*seen+0.63*lit);

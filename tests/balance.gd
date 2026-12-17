@@ -35,7 +35,7 @@ func economy():
 	print("Six cash workers, 125 seconds ",a.cash-amount)
 	check(a.cash-amount>435 and a.cash-amount<=585,"Congestion and throughput")
 	var worker=workers[0]
-	var exchange=s.house(0,3,Vector2(24,56),true)
+	var exchange=s.house(0,3,Vector2(24,66),true)
 	s.raise_level(exchange)
 	amount=a.cash
 	for i in 2:
@@ -47,7 +47,7 @@ func economy():
 	worker.load=10
 	s.deliver(worker,a.hq)
 	check(a.cash-amount==40,"Exchange also improves HQ deposits")
-	var yard=s.house(0,2,Vector2(36,56),true)
+	var yard=s.house(0,2,Vector2(36,66),true)
 	amount=a.scrap
 	for i in 5:
 		worker.load=8
@@ -69,10 +69,10 @@ func production(side):
 	a.cash=5000
 	a.scrap=5000
 	var worker=s.units(0,0)[0]
-	var b=s.build(0,4,Vector2(24,54),[worker])
+	var b=s.build(0,4,Vector2(24,64),[worker])
 	check(a.cash==4940 and a.scrap==4940 and b.built==0,"First barracks")
 	check(s.build_cost(0,4)==[90,90] and s.build_cost(1,4)==[60,60],"New quote while first unfinished")
-	var b2=s.build(0,4,Vector2(32,54),[s.units(0,0)[1]])
+	var b2=s.build(0,4,Vector2(32,64),[s.units(0,0)[1]])
 	check(b2 and a.cash==4850 and a.scrap==4850,"Second barracks")
 	b.built=1
 	b.hp=b.maxhp
@@ -107,7 +107,7 @@ func production(side):
 		check(u.hp==roundi(R.MEN[side][k][1]*1.3),"HP III")
 	for i in 2: s.recruit(b,1)
 	check(s.population(0)==[11,12] and not s.enqueue(b,"train",4),"No overbooking")
-	for i in 7: s.house(0,1,Vector2(22,52),true)
+	for i in 7: s.house(0,1,Vector2(22,62),true)
 	check(s.population(0)[1]==48,"Cap at 48")
 	for i in 8: s.recruit(h,0)
 	check(s.enqueue(h,"train",0) and not s.enqueue(h,"train",0),"Worker cap counts pending orders")
@@ -148,7 +148,7 @@ func abilities():
 	s.time+=0.5
 	s.fire(industrial,g)
 	check(near(g.hp,19),"Ramp reset on retarget")
-	industrial.p=Vector2(30,36)
+	industrial.p=Vector2(30,41)
 	var others=[tank,v,m]
 	for i in 3: others[i].p=industrial.p+Vector2(1+i*0.5,0)
 	var before=others.map(func(e):return e.hp)
@@ -161,7 +161,7 @@ func abilities():
 	check(near(tank.hp,before[0]-0.8-3) and near(p.cool-s.time,1.5),"HQ damage and interval")
 	s.match_pace([b,a])
 	check(b.pace==a.speed and b.speed==2.875,"March keeps intrinsic speed")
-	s.move(b,Vector2(30,45))
+	s.move(b,Vector2(30,50))
 	check(b.pace==b.speed,"Individual order resets pace")
 
 func depleted():
@@ -186,7 +186,7 @@ func depleted():
 	u.load=0
 	s.teams[0].cash=100
 	check(not s.exhausted(),"Can still afford barracks plus fighter")
-	var b=s.house(0,4,Vector2(24,54),true)
+	var b=s.house(0,4,Vector2(24,64),true)
 	s.teams[0].cash=40
 	check(not s.exhausted() and s.enqueue(b,"train",1) and not s.exhausted(),"Funds and training both prevent draw")
 	for i in 120: s.production(b)

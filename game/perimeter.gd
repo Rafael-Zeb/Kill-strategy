@@ -24,7 +24,7 @@ func _init(t,side,source,now):
 			var cell=Vector2i(x,y)
 			if source.is_point_solid(cell): nav.set_point_solid(cell)
 	var y=R.FRONT[t]
-	var rear=68 if not t else 4
+	var rear=R.SIZE.y-4 if not t else 4
 	for span in R.PANELS:
 		var w=panel(side,Vector2(span.x,y),Vector2(span.y,y),true)
 		front.append(w)

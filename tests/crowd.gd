@@ -79,8 +79,9 @@ func stage(side):
 	check(crowd.filter(func(v):return w.views[v.id].aura.visible).size()==g.R.SQUAD_LIMIT,"Exactly five allies highlighted")
 	var name="echo" if side==0 else "bastion"
 	if s.condition==1:
-		var bank=s.all.values().filter(func(node):return node.kind=="node" and node.k==0 and node.p.x==32 and node.p.y<36).front()
-		check(w.views[bank.id].root.scale.y<0.25 and s.grid.is_point_solid(Vector2i(bank.p)),"Bank cuts away without opening collision")
+		var bank=s.all.values().filter(func(node):return node.kind=="node" and node.k==0 and node.p.x==32 and node.p.y<g.R.MID).front()
+		var behind=w.xyz(bank.p,1.9)-w.camera.basis.z*1.5
+		check(w.bank_height(bank,[behind])<0.25 and s.grid.is_point_solid(Vector2i(bank.p)),"Bank cuts away without opening collision")
 	await take(name+"_overview")
 	g.act("report")
 	w.sync(s,0)

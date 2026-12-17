@@ -10,7 +10,7 @@ func measure(s,t):
 	var row=-1
 	var sign_y=1 if t else -1
 	for d in range(14):
-		var z=36+sign_y*d
+		var z=R.MID+sign_y*d
 		var longest=0
 		var run=0
 		var count=0
@@ -36,8 +36,8 @@ func trial(t,both):
 		for i in 12:
 			var u=s.recruit(h,[0,3,1,2][i%4])
 			var x=19+i%3
-			u.p=Vector2(x,36-sign_y*int(i/3))
-			s.move(u,Vector2(x,36+sign_y*(13-int(i/3))),"retreat")
+			u.p=Vector2(x,R.MID-sign_y*int(i/3))
+			s.move(u,Vector2(x,R.MID+sign_y*(13-int(i/3))),"retreat")
 			convoy.append([u,sign_y])
 	var arrival=[]
 	for n in range(1,501):
@@ -45,7 +45,7 @@ func trial(t,both):
 		s.events.clear()
 		for i in range(convoy.size()-1,-1,-1):
 			var pair=convoy[i]
-			if (pair[0].p.y-36)*pair[1]>=9:
+			if (pair[0].p.y-R.MID)*pair[1]>=9:
 				arrival.append(n*0.1)
 				convoy.remove_at(i)
 		if not convoy: break

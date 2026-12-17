@@ -21,39 +21,39 @@ func paint(p:Vector2,w,h,angle,c,depth=0.043):
 func road():
 	# Sidewalk edge, street bed and the actual ramps share the same height profile.
 	for x in range(-4,68,6):
-		for z in [-2.5,3.5,9.5,15.5,21.5,26.0,30.5,36.0,41.5,46.0,50.5,56.5,62.5,68.5]:
-			var span=6.0
-			if z in [21.5,26.0,41.5,46.0]: span=4.5
-			elif z in [30.5,36.0]: span=5.5
-			var sidewalk=(x==20 or x==32 or x==14 or x==38) and (z>=50.5 or z<21.5)
+		var joints=[-2.5,3.5,9.5,15.5,21.5,26.5,31.0,35.5,41.0,46.5,51.0,55.5,60.5,66.5,72.5,78.5,84.5]
+		for row in joints.size()-1:
+			var z=joints[row]
+			var span=joints[row+1]-z
+			var sidewalk=(x==20 or x==32 or x==14 or x==38) and (z>=60.5 or z<21.5)
 			var p=point(x,z+span)
 			patch(p,Vector3.RIGHT*6,point(x,z)-p,33 if sidewalk else 32,"d3cfb8" if sidewalk else "ffffff")
 	for x in [26.78,33.22]:
-		for z in range(5,68):
+		for z in range(5,R.CITY_END+1):
 			paint(Vector2(x,z),0.18,0.98,0,"e9d4a0")
 			if z%5==1:
 				paint(Vector2(x,z),0.68,1.3,0,TAR,0.066)
 				for k in 6:
 					paint(Vector2(x,z-0.47+0.19*k),0.54,0.052,0,"998b7f",0.087)
 	for x in [19,30,41]:
-		for i in range(3,70,2):
-			if abs(i-36)<6 or (x!=30 and abs(i-36)>14): continue
+		for i in range(3,R.SIZE.y-2,2):
+			if abs(i-R.MID)<6 or (x!=30 and abs(i-R.MID)>14): continue
 			paint(Vector2(x,i),0.116,1.09,0,"ffd561")
-		for z in [23.5,48.5]:
+		for z in [28.5,53.5]:
 			if x==19:
 				# Additional open asphalt between the market bank and the block.
-				paint(Vector2(22.28,z+2.9*signf(36-z)),0.12,5.6,0,"f4c96b")
+				paint(Vector2(22.28,z+2.9*signf(R.MID-z)),0.12,5.6,0,"f4c96b")
 			for i in 8: paint(Vector2(x-2.46+0.7*i,z),0.435,1.13,0,"ebe1c7")
-			paint(Vector2(x,z+signf(z-36)*1.13),5.41,0.18,0,BONE)
+			paint(Vector2(x,z+signf(z-R.MID)*1.13),5.41,0.18,0,BONE)
 	# Scramble crossing with two diagonal bands and striped outer stops.
 	for a in [PI/4,-PI/4]:
 		for i in range(-5,6):
 			paint(R.GATE+Vector2(i*0.82,0).rotated(a),0.44,1.74,a,"ffecd6",0.061)
-	for z in [32,40]:
+	for z in [37,45]:
 		for i in 10: paint(Vector2(27.29+i*0.6,z),0.37,1.27,0,"e9e2c7",0.072)
 		for x in [20,40]:
 			for j in 4: paint(Vector2(x-2+j*1.6,z),0.95,0.12,0,"f7bd4c")
-	for z in [8,64]:
+	for z in [8,74]:
 		for x in [23,37]:
 			paint(Vector2(x,z),5.6,0.13,0,"daccaa")
 			for j in [-1,0,1]:
@@ -63,19 +63,19 @@ func road():
 			patch(p,Vector3(1.92,0,0.23),Vector3(0.23,0,-1.92),31 if j==1 else 25,"ccaf9a")
 	for i in 500:
 		var x=rng.randf_range(14.5,45.5)
-		var z=rng.randf_range(4.5,67.5)
+		var z=rng.randf_range(4.5,77.5)
 		var d=rng.randf_range(0.06,0.27)
 		var a=rng.randf()*PI
 		paint(Vector2(x,z),d,d*0.72,a,["d7b797","817270","b59e85","926551"][i%4],0.07)
 		paint(Vector2(x+0.1,z-0.21),0.08,d*0.25,a,TAR,0.07)
 	for i in 135:
-		var p=Vector2(rng.randf_range(15,45),rng.randf_range(5,67))
+		var p=Vector2(rng.randf_range(15,45),rng.randf_range(5,R.CITY_END))
 		for j in 4:
 			var a=rng.randf_range(-1.3,1.3)
 			var d=rng.randf_range(0.16,0.74)
 			paint(p,0.027,d,a,TAR,0.056)
 			p+=Vector2(0,d*0.68).rotated(a)
-	for z in [5,67]:
+	for z in [5,R.CITY_END]:
 		for i in range(20,41):
 			box(i,0.045,z,0.29,0.112,1.79,"573331")
 		for j in [-1,1]: box(30,0.164,z+0.68*j,21,0.13,0.11,IRON)
@@ -210,7 +210,7 @@ func pole(x,z):
 func city():
 	# Inner faces of the peripheral blocks. The next rows rise into the skyline.
 	for side in [-1,1]:
-		for j in range(-1,13):
+		for j in range(-1,15):
 			var z=2.5+6*j
 			building(30+side*18.5,z,5.92,5.87,rng.randi_range(2,4),rng.randi()%16 if j%3!=1 else -1)
 			building(30+side*25,z,6.87,5.96,rng.randi_range(4,7),-1,false)
@@ -219,7 +219,7 @@ func city():
 		var x=17+(j*5)
 		building(x,1.86,4.9,4.78,rng.randi_range(2,4),rng.randi()%16)
 		building(x,-4,4.9,6.3,rng.randi_range(3,6),-1,false)
-		building(x,73.4,4.9,5.5,rng.randi_range(1,3),-1,false)
+		building(x,83.4,4.9,5.5,rng.randi_range(1,3),-1,false)
 	for i in range(4,R.TERRAIN.size()):
 		var rect=R.TERRAIN[i]
 		var count=2 if rect.size.x>9 else 1
@@ -236,7 +236,7 @@ func city():
 	st.set_uv2(Vector2.ZERO)
 	for x in [22.27,38.73]:
 		var last
-		for z in [8,21,30,42,51,64]:
+		for z in [8,21,28,35,47,54,61,74]:
 			pole(x,z)
 			var p=point(x,z,5.62)
 			if last:
@@ -244,8 +244,8 @@ func city():
 					var shift=Vector3(i*0.54,-abs(i)*0.15,0)
 					cable(last+shift,p+shift,0.71+0.23*i)
 			last=p
-	for z in [21,30,42,51]:
+	for z in [21,35,47,61]:
 		for j in [0,1]: cable(point(22.27,z,5.55-j*0.77),point(38.73,z,5.55-j*0.77),1.25+j*0.23)
 	for x in [26.49,33.51]:
-		for z in [33.5,38.5]: pole(x,z)
+		for z in [38.5,43.5]: pole(x,z)
 	return mesh()

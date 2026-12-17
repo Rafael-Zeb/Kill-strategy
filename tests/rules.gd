@@ -18,8 +18,8 @@ func tech_tree(side):
 	check(not s.visible(0,s.teams[1].hq.p),"fog")
 	var workers=s.units(0,0)
 	check(not s.build(0,4,t.hq.p,workers),"overlap")
-	check(not s.build(0,5,Vector2(23,54),workers),"lock workshop")
-	var b=s.build(0,4,Vector2(23,54),[workers[0]])
+	check(not s.build(0,5,Vector2(23,64),workers),"lock workshop")
+	var b=s.build(0,4,Vector2(23,64),[workers[0]])
 	check(b!=null and not s.enqueue(b,"train",1),"lock unfinished")
 	advance(s,265)
 	check(b.built==1 and workers[0].order=="gather","resume")
@@ -30,14 +30,14 @@ func tech_tree(side):
 	advance(s,300)
 	workers=s.units(0,0)
 	for i in [1,2,3]:
-		var site=[Vector2(34,65),Vector2(26,65),Vector2(18,60)][[1,2,3].find(i)]
+		var site=[Vector2(34,75),Vector2(26,75),Vector2(18,70)][[1,2,3].find(i)]
 		check(s.build(0,i,site,[workers[[1,2,3].find(i)]])!=null,"build %d"%i)
 	check(s.enqueue(t.hq,"up"),"HQ II")
 	advance(s,350)
 	for i in [1,2,3]: check(s.building(0,i)!=null,"finished %d"%i)
 	check(s.population(0)[1]==16,"housing")
 	check(s.enqueue(b,"train",3) and not s.enqueue(b,"train",4),"tier II")
-	var shop=s.build(0,5,Vector2(30,54),workers)
+	var shop=s.build(0,5,Vector2(30,64),workers)
 	check(shop!=null,"workshop")
 	check(s.enqueue(t.hq,"up"),"HQ III")
 	advance(s,660)
@@ -60,9 +60,9 @@ func tech_tree(side):
 
 func victory(side,flank):
 	var s=Battle.new(side,-1)
-	var b=s.build(0,4,Vector2(25,54),s.units(0,0).slice(0,2))
+	var b=s.build(0,4,Vector2(25,64),s.units(0,0).slice(0,2))
 	advance(s,800)
-	check(s.build(0,1,Vector2(34,65),[s.units(0,0)[1]])!=null,"build house")
+	check(s.build(0,1,Vector2(34,75),[s.units(0,0)[1]])!=null,"build house")
 	for i in 10:
 		if i%2==0: advance(s,900)
 		check(s.enqueue(b,"train",1),"paid training")

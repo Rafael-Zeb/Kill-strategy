@@ -22,7 +22,7 @@ func leaders(side):
 	var u=s.hire_captain(0)
 	check(u and team.cash==R.CAPTAIN_PRICE and s.population(0)[0]==before+1,"Pay once, one place")
 	check(not s.hire_captain(0) and team.cash==R.CAPTAIN_PRICE,"One leader only")
-	u.p=Vector2(30,36)
+	u.p=R.GATE
 	var crew=s.units(0,0)[0]
 	crew.p=u.p
 	var rivals=s.recruit(s.teams[1].hq,1)
@@ -82,7 +82,7 @@ func variants(mode):
 	var nodes=a.all.values().filter(func(e):return e.kind=="node")
 	check(nodes.size()==(10 if mode else 8),"One mirrored pair of banks on variants")
 	for node in nodes:
-		check(nodes.any(func(e): return e.k==node.k and e.hp==node.hp and e.p==Vector2(node.p.x,72-node.p.y)),"Symmetric deposits")
+		check(nodes.any(func(e): return e.k==node.k and e.hp==node.hp and e.p==Vector2(node.p.x,R.SIZE.y-node.p.y)),"Symmetric deposits")
 	for i in 1800:
 		a.step()
 		b.step()

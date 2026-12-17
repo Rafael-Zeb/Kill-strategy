@@ -29,11 +29,11 @@ func run():
 	game.act("build")
 	await shot("build")
 	game.act("site4")
-	var cursor=w.project(Vector2(24,54))
+	var cursor=w.project(Vector2(24,64))
 	game.motion(cursor)
 	game._process(0.0)
 	await shot("place")
-	game.motion(w.project(Vector2(33,58)))
+	game.motion(w.project(Vector2(33,68)))
 	await shot("blocked")
 	game.motion(cursor)
 	game.command(cursor,false)
@@ -53,7 +53,7 @@ func run():
 	game.motion(Vector2(-30,-30))
 	game.act("rally")
 	await shot("rally")
-	s.house(0,1,Vector2(35,63),true)
+	s.house(0,1,Vector2(35,73),true)
 	for t in 2:
 		for i in 6:
 			var u=s.recruit(s.teams[t].hq,1+i%4)
@@ -61,7 +61,7 @@ func run():
 			u.angle=PI*t
 			s.reset(u,"hold")
 	s.refresh_sight()
-	game.center_on(Vector2(30,36))
+	game.center_on(Vector2(30,41))
 	w.sync(s,0.12)
 	game.choose([])
 	await shot("idle")
@@ -78,11 +78,11 @@ func run():
 	game.act("settings")
 	await shot("settings")
 	game.act("pause")
-	game.center_on(Vector2(30,57))
+	game.center_on(Vector2(30,67))
 	s.teams[0].cash=820
 	s.teams[0].scrap=540
 	s.raise_level(s.teams[0].hq)
-	var shop=s.house(0,5,Vector2(30,52),true)
+	var shop=s.house(0,5,Vector2(30,62),true)
 	game.choose([shop])
 	w.sync(s,0)
 	await shot("tech")
@@ -93,7 +93,7 @@ func run():
 	var squad=s.army(0)
 	for i in squad.size():
 		squad[i].p=Vector2(25+(i%3)*1.3,49+int(i/3)*1.4)
-	game.center_on(Vector2(26,46))
+	game.center_on(Vector2(26,51))
 	s.refresh_sight()
 	w.last_tick=-1
 	w.sync(s,0.12)
@@ -109,7 +109,7 @@ func run():
 	game.act("play")
 	game.motion(Vector2(-10,-10))
 	s=game.s
-	var bar=s.house(0,4,Vector2(24,54),true)
+	var bar=s.house(0,4,Vector2(24,64),true)
 	s.raise_level(s.teams[0].hq)
 	s.raise_level(s.teams[0].hq)
 	s.raise_level(bar)
