@@ -275,6 +275,13 @@ func district_labels():
 		if z.claim>=0: meter(x,point.y,w,z.progress,zone_color(z.claim),5)
 
 func overlay():
+	# One small tag per section under fire, not a row of permanent bars.
+	for w in s.walls.values():
+		if s.time-w.hit>2.8 or not s.visible(0,w.p) or not world.in_front(w): continue
+		var point=world.project(w.p,2.38)
+		slab(Rect2(point.x-42,point.y-18,84,24),INK,2)
+		text_at(point.x-42,point.y-3,("ПРОБИТЬ" if w.team else "ЗАЩИТИТЬ"),12,GOLD,84,true)
+		meter(point.x-40,point.y,80,w.hp/w.maxhp,BAD if not w.team else GOLD,4)
 	for e in s.all.values():
 		if e.team!=0 and not (s.explored(0,e.p) if e.team==-1 else s.visible(0,e.p)): continue
 		var active=e in selected
@@ -347,7 +354,11 @@ func show_route(lane,from):
 		var start_cell=s.free_cell(from)
 		for dest in R.route(lane,0):
 			if dest!=R.BASE[1] and dest.y>from.y+0.5: continue
-			var segment=s.grid.get_point_path(start_cell,s.free_cell(dest),false)
+			var map=s.nav(0)
+			var end=s.free_cell(dest,map)
+			if dest==R.BASE[1] and s.forts[1] and not s.forts[1].breaches:
+				end=Vector2i(R.GATES[lane],R.FRONT[1]+1)
+			var segment=map.get_point_path(start_cell,end,false)
 			if segment.is_empty():
 				route_cells.clear()
 				break
@@ -697,7 +708,7 @@ func job_time(e,kind_name,value):
 func effect(e):
 	var n=e.level+1
 	match e.k:
-		0: return "Забор, танки и гараж" if n==2 else "Забор II, вышка и класс IV"
+		0: return "Забор, танки и гараж" if n==2 else "Периметр, вышка и класс IV"
 		1: return "Места  %d → %d"%[R.SQUAT[e.level],R.SQUAT[n]]
 		2,3: return "Бонус  %d → %d%%"%[R.DEPOT_PCT[e.level],R.DEPOT_PCT[n]]
 		4: return "Время найма −%d%%"%(100-R.TRAIN_PCT[n])
@@ -863,6 +874,12 @@ func minimap():
 	for rect in R.TERRAIN:
 		draw_rect(Rect2(minipos(Vector2(rect.position)),Vector2(rect.size)/Vector2(R.SIZE)*map_rect.size),IRON_COLOR)
 	for t in 2:
+		if s.forts[t]:
+			for w in s.forts[t].sections:
+				if t==1 and not s.visible(0,w.p): continue
+				if w.hp>0: draw_line(minipos(w.a),minipos(w.b),COLORS[w.side],2)
+				elif w.street: draw_circle(minipos(w.p),2.7,GOLD)
+			continue
 		for span in R.fence_runs(s.teams[t].hq.level):
 			var a=Vector2(span.x,R.FRONT[t])
 			var b=Vector2(span.y,R.FRONT[t])

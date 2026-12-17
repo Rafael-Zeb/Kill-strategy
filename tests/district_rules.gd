@@ -59,13 +59,15 @@ func defense(t):
 		s.labor(crew[k])
 		check(crew[k].order=="idle" and not s.supply(crew[k],k),"Idle instead of invading")
 	var target=s.recruit(s.teams[1-t].hq,1)
+	target.p=tower.p+Vector2(0,-4*dir)
 	var hp=target.hp
 	s.fire(tower,target)
 	s.fire(tower,target)
 	check(hp-target.hp==1 and tower.cool==s.time+2.5,"Single low-damage hit")
 	var before=team.cash
 	check(not s.build(t,6,tower.p,crew) and before==team.cash,"No duplicate")
-	s.damage(tower,10000,s.teams[1-t].hq)
+	target.p=tower.p+Vector2(0,3*dir)
+	s.damage(tower,10000,target)
 	check(not s.build(t,6,h.p,crew),"No free placement")
 	check(s.build(t,6,R.TOWER_SITE[t],crew) and not s.build(t,6,tower.p,crew),"One replacement under construction")
 

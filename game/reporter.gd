@@ -69,7 +69,7 @@ func update(g,dt):
 		focal=u.p if u else R.BASE[0]
 		if not wide and u and u.focus==0 and not u.k: next_cut=start+3.0
 	var aim=u.p if u else R.BASE[0]
-	var other=s.all.get(u.focus) if u else null
+	var other=s.target(u.focus) if u else null
 	var title="ШТАБ"
 	if u:
 		title=R.title(u).to_upper()+"   /   "+("ОБОРОНА" if u.defending else ("МАРШ" if u.k else "СНАБЖЕНИЕ"))

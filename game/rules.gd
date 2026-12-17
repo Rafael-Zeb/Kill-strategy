@@ -82,6 +82,9 @@ const BASE = [Vector2(30,60),Vector2(30,12)]
 const FRONT=[50,22]
 const TOWER_SITE=[Vector2(35,52),Vector2(35,20)]
 const GATES=[20,30,40]
+const PANEL_HP=35.0
+const PANELS=[Vector2i(15,18),Vector2i(19,21),Vector2i(22,25),Vector2i(26,28),Vector2i(29,31),
+	Vector2i(32,35),Vector2i(36,38),Vector2i(39,41),Vector2i(42,45)]
 static func fence_runs(level):
 	if level<2: return []
 	var extra=1 if level==3 else 0
@@ -122,6 +125,7 @@ static func route(index:int,team:int) -> Array:
 static func title(e):
 	match e.kind:
 		"man": return NAMES[e.side][e.k]
+		"wall": return "Ворота" if e.gate else "Ограда"
 		"house": return BUILD[e.k][0]
 		_: return ["Банк","Свалка"][e.k]
 

@@ -111,9 +111,28 @@ func speaker(x,y,z):
 		shape(Vector3(x,y+j,z+0.39),0.4,0.06,0.4,INK,10,0.67,Vector3(PI/2,0,0))
 
 # One mesh per span. Post centres and gaps follow the navigation cells.
-func fence(side,level,length):
+func fence(side,level,length,damage=0,gate=false):
 	var h=1.28 if level==2 else 1.86
 	var w=float(length)
+	if damage==3:
+		for j in [-1,1]:
+			box(j*(w/2-0.18),0.23,0,0.27,0.58,0.4,IRON,j*0.4)
+			for i in 3: box(j*(w/2-0.32-i*0.24),0.08,-0.36+0.29*i,0.36,0.15,0.23,TEAM[side] if i==1 else CONCRETE,j*0.23)
+		return mesh()
+	if gate:
+		for j in [-1,1]:
+			box(j*w*0.21,0.76,0,0.18,1.18,0.51,YELLOW,j*0.7)
+			box(0,1.92,j*0.15,w,0.17,0.07,LIGHT[side])
+	if damage:
+		for j in [-1,1]:
+			for i in damage:
+				var x=i*0.58-0.13
+				var a=Vector3(x,1.68,j*0.24)
+				var b=a+Vector3(-0.36,-0.55,0)
+				var c=b+Vector3(0.24,-0.35,0)
+				beam(a,b,0.115,INK)
+				beam(b,c,0.11,YELLOW)
+				beam(c,c+Vector3(-0.29,-0.59,0),0.12,INK)
 	box(0,0.17,0,w,0.34,0.52,CONCRETE)
 	box(0,h-0.14,0,w,0.12,0.28,TEAM[side])
 	box(0,h*0.52,0,w,0.09,0.17,INK)

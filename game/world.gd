@@ -442,13 +442,31 @@ func update_fences(s):
 			for part in fences[t]: part.queue_free()
 			fences[t].clear()
 			fence_level[t]=level
-			for span in R.fence_runs(level):
+			if level==3:
+				for w in s.forts[t].sections:
+					var part=mesh_node(null)
+					part.set_meta("panel",w)
+					part.set_meta("stage",-1)
+					part.position=xyz(w.p)
+					if w.a.x==w.b.x: part.rotation.y=PI/2
+					fences[t].append(part)
+			for span in R.fence_runs(level) if level==2 else []:
 				var mesh=Kit.new().fence(s.teams[t].side,level,span.y-span.x+1)
 				var part=mesh_node(mesh)
 				part.position=xyz(Vector2((span.x+span.y)*0.5,R.FRONT[t]))
 				fences[t].append(part)
 		for part in fences[t]:
 			var p=Vector2(part.position.x,part.position.z)
+			if level==3:
+				var w=part.get_meta("panel")
+				var stage=3 if w.hp<=0 else (2 if w.hp<w.maxhp*0.4 else (1 if w.hp<w.maxhp else 0))
+				if stage!=part.get_meta("stage"):
+					var key=["panel",w.side,w.length,stage,w.gate]
+					if not meshes.has(key):
+						meshes[key]=Kit.new().fence(w.side,3,w.length,stage,w.gate)
+					part.mesh=meshes[key]
+					part.set_meta("stage",stage)
+				part.position.y=R.altitude(p.y)+maxf(0,0.1-(s.time-w.hit)*0.45)
 			part.visible=(t==0 or s.visible(0,p)) and (distance_frame>=9 or camera.position.distance_to(part.position)>2.0)
 
 func sync(s,dt,subtick=0.0):

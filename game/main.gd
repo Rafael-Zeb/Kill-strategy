@@ -94,7 +94,10 @@ func _process(dt):
 				elif ev[0]=="fall":
 					world.effect(ev)
 					sound.spatial("yell",world.xyz(ev[1],1.1))
-				else: world.effect(ev)
+				else:
+					world.effect(ev)
+					if ev[0]=="ruin" and ev[3]<0:
+						toast("Пролом! Направьте защитников к бреши" if ev[2]==0 else "Пролом! Отряд штурмует базу")
 		s.events.clear()
 		selected=selected.filter(func(e):return s.all.has(e.id) and (e.team!=1 or s.visible(0,e.p)))
 		if not selected and tool!="": tool=""
@@ -388,6 +391,16 @@ func command(q,right):
 		return
 	if tool=="upgrade": return
 	p=p.clamp(Vector2.ONE,Vector2(R.SIZE)-Vector2.ONE)
+	if (right or touch_ui or tool=="attack") and not e and troops() and s.forts[1]:
+		for w in s.forts[1].sections:
+			if w.hp<=0 or not s.visible(0,w.p) or not world.in_front(w): continue
+			var a=world.project(w.a,1.0)
+			var b=world.project(w.b,1.0)
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q,a,b))<19:
+				attack_selection(w)
+				toast("Пробить ограду и штурмовать штаб")
+				tool=""
+				return
 	if tool in ["move","attack","patrol"]:
 		if tool=="attack" and e and e.team==1:
 			attack_selection(e)

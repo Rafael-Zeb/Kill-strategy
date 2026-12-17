@@ -69,7 +69,7 @@ func objective(t):
 	var tower=s.building(t,6)
 	var dir=1 if t==0 else -1
 	var u=s.recruit(s.teams[1-t].hq,1)
-	u.p=tower.p+Vector2(0,-1.7*dir)
+	u.p=tower.p+Vector2(0,1.7*dir)
 	s.refresh_sight()
 	check(s.targets(u,15)==tower,"Closest structure is the tower")
 	s.attack(u,h)
@@ -91,7 +91,7 @@ func objective(t):
 	s.attack(u,h)
 	s.combat(u)
 	check(u.focus==h.id and s.targets(u,15)==h,"Rear approach stays on closer HQ")
-	u.p=later.p+Vector2(0,-1.7*dir)
+	u.p=later.p+Vector2(0,1.7*dir)
 	s.refresh_sight()
 	s.sight[1-t].set_pixelv(Vector2i(later.p),Color.BLACK)
 	check(s.siege_target(u,h)==h,"Hidden tower is not revealed by targeting")
@@ -106,7 +106,7 @@ func ai_assault():
 	var tower=s.building(0,6)
 	for i in 2:
 		var u=s.recruit(s.teams[1].hq,2)
-		u.p=tower.p+Vector2(i-2,-1.0)
+		u.p=tower.p+Vector2(i-2,1.0)
 	s.refresh_sight()
 	s.brains[1].think(s)
 	check(s.army(1).all(func(u):return u.order=="attack"),"Two troops launch the coordinated assault")

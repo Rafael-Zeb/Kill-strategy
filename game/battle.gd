@@ -5,6 +5,33 @@ const STEP = 0.1
 var all = {}
 var teams = []
 var grid = AStarGrid2D.new()
+const Perimeter=preload("res://game/perimeter.gd")
+var forts=[null,null]
+var walls={}
+var breaches=[]
+var rebuilds=[]
+var turning=[]
+var fort_revision=0
+var street_rects=[]
+
+func nav(t):
+	return forts[1-t].nav if forts[1-t] else grid
+
+func target(id):
+	return walls.get(id) if id<0 else all.get(id)
+
+func blocked(a,b,sniper=-1):
+	for t in 2:
+		if forts[t] and t!=sniper and forts[t].blocks(a,b): return true
+	return false
+
+func can_hit(e,victim):
+	if victim.kind=="wall":
+		if not victim.street and forts[victim.team].outside(e.p): return false
+		return clear_street(e.p,victim.p) if victim.street else true
+	if blocked(e.p,victim.p,e.team if e.kind=="house" and e.k==6 else -1): return false
+	return clear_street(e.p,victim.p)
+
 var tick = 0
 var time = 0.0
 var winner = -1
@@ -44,6 +71,7 @@ func _init(faction=0, difficulty=1, sparring=-1):
 	grid.update()
 	for rect in R.TERRAIN:
 		grid.fill_solid_region(rect,true)
+		street_rects.append(AABB(Vector3(rect.position.x-0.5,0,rect.position.y-0.5),Vector3(rect.size.x,1,rect.size.y)))
 	for i in 2:
 		teams.append(dict_team(faction if i==0 else 1-faction))
 		seen.append(Image.create_empty(R.SIZE.x,R.SIZE.y,false,Image.FORMAT_R8))
@@ -83,6 +111,8 @@ func resource(k,p,n):
 
 func block(e,value):
 	footprint(grid,e.p,e.r,value)
+	for fort in forts:
+		if fort: footprint(fort.nav,e.p,e.r,value)
 	revision+=1
 
 func footprint(map,p,r,value):
@@ -106,16 +136,16 @@ func house(t,k,p,ready):
 	block(e,true)
 	return e
 
-func free_cell(p):
+func free_cell(p,map=grid):
 	var cell = Vector2i(p.round()).clamp(Vector2i.ONE,R.SIZE-Vector2i.ONE)
-	if not grid.is_point_solid(cell): return cell
+	if not map.is_point_solid(cell): return cell
 	var best = cell
 	var distance = INF
 	for d in range(1,10):
 		for x in range(-d,d+1):
 			for y in range(-d,d+1):
 				var q = cell+Vector2i(x,y)
-				if grid.is_in_boundsv(q) and not grid.is_point_solid(q):
+				if map.is_in_boundsv(q) and not map.is_point_solid(q):
 					var cost = Vector2(q).distance_squared_to(p)
 					if cost<distance:
 						best = q
@@ -137,7 +167,7 @@ func recruit(b,k):
 	u.merge({"level":lvl,"speed":a[4],"pace":a[4],"hits":0,"last_victim":0,"yield_pct":100,
 		"order":"idle","target":0,"work":0.0,"slow":0.0,"load":0,"goods":0,
 		"route":[],"path":PackedVector2Array(),"goal":Vector2i(-1,-1),"rev":-1,
-		"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
+		"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
 	if k:
 		team.made += 1
 		team.peak = maxi(team.peak,army(t).size())
@@ -182,7 +212,7 @@ func supply(u,k):
 		var d=u.p.distance_squared_to(e.p)
 		if d>=distance: continue
 		var end=free_cell(e.p.move_toward(u.p,e.r+0.6))
-		if grid.get_id_path(start,end).is_empty(): continue
+		if nav(u.team).get_id_path(start,end).is_empty(): continue
 		best=e
 		distance=d
 	return best
@@ -355,15 +385,46 @@ func cancel(b,job_id=-1):
 	teams[b.team].scrap += j.price[1]
 
 func fortify(h):
+	var t=h.team
 	for span in R.fence_runs(h.level):
-		grid.fill_solid_region(Rect2i(span.x,R.FRONT[h.team],span.y-span.x+1,1),true)
+		var rect=Rect2i(span.x,R.FRONT[t],span.y-span.x+1,1)
+		grid.fill_solid_region(rect,true)
+		if forts[1-t]: forts[1-t].nav.fill_solid_region(rect,true)
 	revision+=1
-	if h.level==3 and not building(h.team,6,false):
-		house(h.team,6,R.TOWER_SITE[h.team],true)
-	# Move anyone standing on the new footprint to the nearest open cell.
+	if h.level==3 and not forts[t]:
+		if not building(t,6,false): house(t,6,R.TOWER_SITE[t],true)
+		forts[t]=Perimeter.new(t,h.side,grid,time)
+		for w in forts[t].sections: walls[w.id]=w
+		fort_revision+=1
+	# Units already inside stay inside. Only a new footprint under a unit
+	# needs an escape; never snap it to the other side of a closing gate.
 	for u in all.values():
-		if u.kind=="man" and grid.is_point_solid(Vector2i(u.p.round())):
-			u.p=Vector2(free_cell(u.p))
+		if u.kind!="man": continue
+		var map=nav(u.team)
+		if not map.is_point_solid(Vector2i(u.p.round())): continue
+		if h.level==2:
+			u.p=Vector2(free_cell(u.p,map))
+		else:
+			var dest=u.p
+			if absf(u.p.y-R.FRONT[t])<=0.5:
+				var inward=(1 if t==0 else -1)
+				dest.y=R.FRONT[t]+(inward if (u.p.y-R.FRONT[t])*inward>0 else -inward)
+			u.egress=Vector2(free_cell(dest,map))
+
+func break_wall(w,attacker):
+	var t=w.team
+	forts[t].open(w,time)
+	if w.street:
+		for x in range(int(w.a.x),int(w.b.x)+1):
+			var cell=Vector2i(x,R.FRONT[t])
+			grid.set_point_solid(cell,false)
+			if forts[1-t]: forts[1-t].nav.set_point_solid(cell,false)
+		breaches.append([time,t,w.id])
+		turning=[time,"%s: пролом в обороне — путь к штабу открыт"%R.SIDE[w.side]]
+	walls.erase(w.id)
+	revision+=1
+	fort_revision+=1
+	events.append(["ruin",w.p,t,w.id])
 
 func raise_level(e):
 	e.level+=1
@@ -409,6 +470,8 @@ func reset(u,order):
 	u.pace=u.speed
 	u.order=order
 	u.station=-1
+	u.entry=null
+	u.entry_rev=-1
 	u.retry=0
 	u.guard_post=Vector2.ZERO
 	u.defending=false
@@ -463,13 +526,13 @@ func lane(group,index,together=false):
 func attack(u,e):
 	if e.team!=1-u.team or e.hp<=0 or R.protected_building(e): return false
 	# Keep the HQ as the march destination if the tower falls en route.
-	move(u,R.BASE[e.team] if e.kind=="house" else e.p,"attack")
+	move(u,R.BASE[e.team] if e.kind in ["house","wall"] else e.p,"attack")
 	u.target=e.id
 	return true
 
 func siege_target(u,hq):
 	var tower=teams[hq.team].tower
-	if tower and visible(u.team,tower.p) and clear_street(u.p,tower.p):
+	if tower and visible(u.team,tower.p) and can_hit(u,tower):
 		if u.p.distance_to(tower.p)-tower.r<=u.p.distance_to(hq.p)-hq.r:
 			return tower
 	return hq
@@ -478,20 +541,21 @@ func walk_to(u,p,reach):
 	if u.p.distance_to(p)<=reach: return true
 	# Aim at the near edge of a solid destination, not its blocked center.
 	var aim = p.move_toward(u.p,maxf(0,reach-0.65))
-	var end = free_cell(aim)
+	var map=nav(u.team)
+	var end = free_cell(aim,map)
 	if u.retry>tick and u.rev==revision and end==u.goal: return false
 	if end!=u.goal or u.rev!=revision or u.path.is_empty():
 		u.goal=end
 		u.rev=revision
 		u.retry=0
-		var start=free_cell(u.p)
-		u.path=grid.get_point_path(start,end,false)
+		var start=free_cell(u.p,map)
+		u.path=map.get_point_path(start,end,false)
 		if u.path.is_empty():
 			# A solid target can be accessible from another face.
 			for axis in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
-				var option=free_cell(p+axis*reach)
+				var option=free_cell(p+axis*reach,map)
 				if option==end or Vector2(option).distance_to(p)>reach+0.25: continue
-				u.path=grid.get_point_path(start,option,false)
+				u.path=map.get_point_path(start,option,false)
 				if not u.path.is_empty(): break
 		if u.path.is_empty():
 			u.retry=tick+10
@@ -502,16 +566,22 @@ func walk_to(u,p,reach):
 		if u.path.size()>1: u.path.remove_at(0)
 	var step = (u.speed if u.focus else u.pace)*STEP*(0.8 if u.slow>time else 1.0)
 	var next = u.path[0]
-	if u.path.size()==1 and next==Vector2(end) and Vector2(end).distance_to(aim)<0.7 and grid.is_in_boundsv(Vector2i(aim.round())) and not grid.is_point_solid(Vector2i(aim.round())):
+	if u.path.size()==1 and next==Vector2(end) and Vector2(end).distance_to(aim)<0.7 and map.is_in_boundsv(Vector2i(aim.round())) and not map.is_point_solid(Vector2i(aim.round())):
 		next=aim
 	u.angle=atan2(next.x-u.p.x,next.y-u.p.y)
-	u.p=u.p.move_toward(next,step)
+	var next_p=u.p.move_toward(next,step)
+	var enemy_fort=forts[1-u.team]
+	if enemy_fort and enemy_fort.blocks(u.p,next_p):
+		# A path can turn diagonally from a fractional cell near a post.
+		next_p=u.p.move_toward(u.p.round(),step)
+		u.rev=-1
+	u.p=next_p
 	u.moving=true
 	u.walk+=step
 	if u.p.distance_to(next)<0.02:
 		if u.path.size()>1: u.path.remove_at(0)
 		else:
-			return u.p.distance_to(p)<=reach+0.05 or (reach<0.7 and grid.is_point_solid(Vector2i(p.round())) and next==Vector2(end))
+			return u.p.distance_to(p)<=reach+0.05 or (reach<0.7 and map.is_point_solid(Vector2i(p.round())) and next==Vector2(end))
 	return false
 
 func finish_job(u):
@@ -558,6 +628,7 @@ func labor(u):
 			e.hp=minf(e.maxhp,e.hp+e.maxhp*0.8*add)
 			if e.built>=1:
 				if e.hit<0: e.hp=e.maxhp
+				if e.k==6: rebuilds.append([time,e.team])
 				events.append(["ready",e.p,u.team])
 				finish_job(u)
 		return
@@ -631,21 +702,11 @@ func refresh_sight():
 		sight[q.z].blit_rect_mask(circle[0],circle[1],rect,dest)
 		seen[q.z].blit_rect_mask(circle[0],circle[1],rect,dest)
 
-func clear_street(a,b):
-	# A segment crossing a permanent city block cannot carry an attack.
-	for rect in R.TERRAIN:
-		var walls=Rect2(Vector2(rect.position)-Vector2(0.5,0.5),Vector2(rect.size))
-		if not walls.intersects(Rect2(a,b-a).abs(),true): continue
-		var low=0.0
-		var high=1.0
-		for axis in 2:
-			var delta=b[axis]-a[axis]
-			if absf(delta)<0.00001: continue
-			var near_t=(walls.position[axis]-a[axis])/delta
-			var far_t=(walls.end[axis]-a[axis])/delta
-			low=maxf(low,minf(near_t,far_t))
-			high=minf(high,maxf(near_t,far_t))
-		if low<=high: return false
+func clear_street(a:Vector2,b:Vector2) -> bool:
+	var start=Vector3(a.x,0.5,a.y)
+	var finish=Vector3(b.x,0.5,b.y)
+	for wall:AABB in street_rects:
+		if wall.intersects_segment(start,finish)!=null: return false
 	return true
 
 func targets(e,dist):
@@ -656,7 +717,7 @@ func targets(e,dist):
 	for other in all.values():
 		if other.team!=1-e.team or other.hp<=0 or R.protected_building(other): continue
 		var d=e.p.distance_to(other.p)-other.r
-		if d>dist or not visible(e.team,other.p) or not clear_street(e.p,other.p): continue
+		if d>dist or not visible(e.team,other.p) or not can_hit(e,other): continue
 		# Do not follow a courier away from an armed enemy or a siege target.
 		if other.kind=="man" and not other.k:
 			if d<worker_distance:
@@ -670,7 +731,8 @@ func targets(e,dist):
 
 func damage(e,amt,attacker):
 	if e.hp<=0 or R.protected_building(e): return
-	if e.kind=="house" and attacker.kind=="man":
+	if e.kind!="wall" and blocked(attacker.p,e.p,attacker.team if attacker.kind=="house" and attacker.k==6 else -1): return
+	if e.kind in ["house","wall"] and attacker.kind=="man":
 		amt*=R.STRUCTURE_DAMAGE
 	elif e.kind=="man" and e.k==3:
 		var ranged=attacker.kind=="house" or attacker.k in [2,4]
@@ -692,6 +754,9 @@ func damage(e,amt,attacker):
 		events.append(["alarm",e.p,e.team])
 	if e.hp>0: return
 	if attacker.kind=="man": attacker.celebrate=time
+	if e.kind=="wall":
+		break_wall(e,attacker)
+		return
 	events.append(["fall" if e.kind=="man" else "ruin",e.p,e.team,e.id])
 	if e.kind=="house":
 		block(e,false)
@@ -707,6 +772,7 @@ func damage(e,amt,attacker):
 
 func fire(e,victim):
 	if e.cool>time+0.00001 or victim.hp<=0 or R.protected_building(victim): return
+	if not can_hit(e,victim): return
 	if e.kind=="house":
 		e.strike=time
 		e.cool=time+(R.TOWER_INTERVAL if e.k==6 else 1.5)
@@ -730,7 +796,7 @@ func fire(e,victim):
 		else:
 			var splash=[]
 			for other in all.values():
-				if other.id!=victim.id and other.team==victim.team and not R.protected_building(other) and other.p.distance_to(victim.p)<=2.4 and clear_street(victim.p,other.p):
+				if other.id!=victim.id and other.team==victim.team and not R.protected_building(other) and other.p.distance_to(victim.p)<=2.4 and can_hit(e,other) and clear_street(victim.p,other.p) and not blocked(victim.p,other.p):
 					splash.append(other)
 			splash.sort_custom(func(a,b):return a.p.distance_squared_to(victim.p)<b.p.distance_squared_to(victim.p))
 			for i in mini(2,splash.size()): damage(splash[i],amount*0.4,e)
@@ -761,14 +827,77 @@ func defend(u):
 			best=v
 	return best
 
+# Commit to one accessible face until the map changes. Test an existing
+# opening first: path length, not just the straight-line distance, is decisive.
+func choose_entry(u,fort):
+	if u.entry_rev==revision and u.entry: return u.entry
+	var map=fort.nav
+	var start=free_cell(u.p,map)
+	var inward=Vector2i.DOWN if fort.team==0 else Vector2i.UP
+	var goal=Vector2i(R.BASE[fort.team])-inward*3
+	var best=null
+	var cost=INF
+	for w in fort.breaches:
+		for x in range(int(w.a.x),int(w.b.x)+1):
+			var q=Vector2i(x,R.FRONT[fort.team])
+			var path=map.get_id_path(start,q)
+			if not path or path.size()>=cost: continue
+			var inside=map.get_id_path(q,goal)
+			if not inside: continue
+			if path.size()+inside.size()<cost:
+				cost=path.size()+inside.size()
+				best=Vector2(q+inward)
+	if best==null or cost>u.p.distance_to(Vector2(goal))+15:
+		var panel_cost=INF
+		for w in fort.front:
+			if w.hp<=0: continue
+			var face=Vector2i(w.p.round())-inward
+			if Vector2(face).distance_to(u.p)>panel_cost: continue
+			var path=map.get_id_path(start,face)
+			if path and path.size()<panel_cost and map.get_id_path(face+inward*2,goal):
+				panel_cost=path.size()
+				best=w
+	u.entry=best
+	u.entry_rev=revision
+	return best
+
 func combat(e):
 	var tower = e.kind=="house"
 	var reach = (6.0 if e.k==0 else 8.0) if tower else float(R.MEN[e.side][e.k][3])
 	var fixed = tower or e.order=="hold"
 	if not tower and e.order=="retreat": return false
-	var enemy = all.get(e.focus)
-	if not tower and e.order=="attack":
-		enemy=all.get(e.target)
+	var enemy = target(e.focus)
+	var fort=forts[1-e.team]
+	var assail=false
+	if not tower and fort and not fixed:
+		var direct=target(e.target) if e.order=="attack" else null
+		assail=(e.order=="advance" and e.dest==R.BASE[1-e.team]) or (e.order=="attack" and (not direct or direct.kind in ["house","wall"]))
+		if direct and direct.kind=="wall" and can_hit(e,direct):
+			enemy=direct
+		elif assail and fort.outside(e.p):
+			var entry=choose_entry(e,fort)
+			# Outside defenders can interrupt a breach. Don't chase a worker.
+			if not enemy or enemy.kind!="man" or not enemy.k or not can_hit(e,enemy) or e.p.distance_to(enemy.p)>R.ALERT:
+				enemy=null
+			if (tick+e.id)%4==0:
+				var close=targets(e,reach+0.6)
+				if close and close.kind=="man" and close.k: enemy=close
+			if not enemy:
+				if entry is Vector2:
+					e.focus=0
+					walk_to(e,entry,0.12)
+					return true
+				enemy=entry
+		elif assail:
+			# Do not leave a hole toward the closest edge of another panel.
+			enemy=targets(e,R.VISION)
+			if not enemy or (enemy.kind=="man" and not enemy.k):
+				enemy=siege_target(e,teams[1-e.team].hq)
+	if assail and e.order=="attack" and not target(e.target):
+		e.order="advance"
+		e.target=0
+	if not assail and not tower and e.order=="attack":
+		enemy=target(e.target)
 		if enemy and enemy.kind=="house" and enemy.k==0:
 			enemy=siege_target(e,enemy)
 		if not enemy or not visible(e.team,enemy.p):
@@ -776,10 +905,10 @@ func combat(e):
 			e.target=0
 			enemy=null
 		elif enemy.kind=="man": e.dest=enemy.p
-	elif enemy and not fixed and enemy.kind=="house" and enemy.k==0:
+	elif not assail and enemy and not fixed and enemy.kind=="house" and enemy.k==0:
 		enemy=siege_target(e,enemy)
 	if enemy and R.protected_building(enemy): enemy=null
-	if enemy and (not clear_street(e.p,enemy.p) or not visible(e.team,enemy.p) or (not tower and e.order!="attack" and e.p.distance_to(enemy.p)>R.VISION)): enemy=null
+	if enemy and not assail and (not can_hit(e,enemy) or not visible(e.team,enemy.p) or (not tower and e.order!="attack" and e.p.distance_to(enemy.p)>R.VISION)): enemy=null
 	var guard=not fixed and e.order in ["idle","patrol","advance"] and (
 		e.defending or e.p.distance_to(R.BASE[e.team])<=R.BASE_RADIUS)
 	if guard:
@@ -805,19 +934,24 @@ func combat(e):
 	e.focus=enemy.id
 	e.angle=atan2(enemy.p.x-e.p.x,enemy.p.y-e.p.y)
 	var gap = reach+enemy.r
-	if e.p.distance_to(enemy.p)<=gap+0.001 and clear_street(e.p,enemy.p): fire(e,enemy)
+	if e.p.distance_to(enemy.p)<=gap+0.001 and can_hit(e,enemy) and visible(e.team,enemy.p): fire(e,enemy)
 	elif fixed:
 		e.focus=0
 		return false
 	else:
 		e.charge=0
 		# A defender called from around a corner must also walk into view.
-		var stop=gap if clear_street(e.p,enemy.p) else enemy.r+0.6
-		if walk_to(e,enemy.p,stop) and e.p.distance_to(enemy.p)<=gap+0.001 and clear_street(e.p,enemy.p): fire(e,enemy)
+		var stop=gap if can_hit(e,enemy) else 0.6
+		if walk_to(e,enemy.p,stop) and e.p.distance_to(enemy.p)<=gap+0.001 and can_hit(e,enemy) and visible(e.team,enemy.p): fire(e,enemy)
 	return true
 
 func unit_step(u):
 	u.moving=false
+	if u.egress!=null:
+		u.p=u.p.move_toward(u.egress,u.speed*STEP)
+		u.moving=true
+		if u.p==u.egress: u.egress=null
+		return
 	if u.order in ["build","gather"]:
 		labor(u)
 		return
@@ -845,7 +979,7 @@ func unit_step(u):
 func separate(u):
 	# A return trip and the next outbound worker share a narrow bank entrance.
 	# Avoid pushing a carrier backwards farther than its entire movement step.
-	if u.order in ["gather","build"]: return
+	if u.order in ["gather","build"] or u.egress!=null: return
 	var push=Vector2.ZERO
 	var cell=Vector2i(u.p/5)
 	for x in [-1,0,1]:
@@ -857,8 +991,9 @@ func separate(u):
 				if diff.length_squared()<gap*gap:
 					push+=(diff.normalized() if diff!=Vector2.ZERO else Vector2.from_angle(u.id))*(gap-diff.length())*0.48
 	var p = (u.p+push.limit_length(0.07 if u.moving else 0.13)).clamp(Vector2.ONE,Vector2(R.SIZE)-Vector2.ONE)
-	if not grid.is_point_solid(Vector2i(p.round())): u.p=p
-	elif grid.is_point_solid(Vector2i(u.p.round())): u.p=Vector2(free_cell(u.p))
+	var map=nav(u.team)
+	if not map.is_point_solid(Vector2i(p.round())): u.p=p
+	elif map.is_point_solid(Vector2i(u.p.round())): u.egress=Vector2(free_cell(u.p,map))
 
 func influence():
 	# One tick of presence per faction, independent of the number of fighters.
