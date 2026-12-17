@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WIDTH team=0 y=29 contiguous=4 free=5
+FLOW team=0 both=false n=12 p50=6.4 max=10.9 stuck=0
+FLOW team=0 both=true n=24 p50=7.0 max=13.1 stuck=0
+WIDTH team=1 y=43 contiguous=4 free=5
+FLOW team=1 both=false n=12 p50=8.1 max=12.1 stuck=0
+FLOW team=1 both=true n=24 p50=7.0 max=12.9 stuck=0

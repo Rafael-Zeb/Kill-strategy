@@ -310,13 +310,18 @@ func overlay():
 				draw_dashed_line(p,world.project(e.dest),Color(1,0.9,0.4,0.57),1.5,8)
 		if e.kind=="node":
 			if world.distance_frame>8 and e.p.distance_to(world.center)<18:
-				var q=world.project(e.p,3.35 if e.k==0 else 2.4)
+				var q=world.project(e.p,3.35*world.views[e.id].root.scale.y if e.k==0 and world.views.has(e.id) else 2.4)
 				draw_circle(q,12,INK)
 				glyph(q,["cash","scrap"][e.k],17,GOLD)
 			continue
 		var house=e.kind=="house"
 		if house and (e.built<1 or e.upgrade):
 			work_bar(e)
+		if not house and e.buff>s.time and not e.captain:
+			var mark=world.project(e.p,2.52)
+			var chevron=PackedVector2Array([mark+Vector2(-5,-4),mark,mark+Vector2(5,-4)])
+			draw_polyline(chevron,INK,7,true)
+			draw_polyline(chevron,COLORS[e.side],3,true)
 		if not house and e.captain:
 			var tag=world.project(e.p,3.20)
 			var caption=R.CAPTAINS[e.side]

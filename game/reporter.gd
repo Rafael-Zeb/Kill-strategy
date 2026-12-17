@@ -106,6 +106,7 @@ func update(g,dt):
 	w.center=focal
 	w.street_yaw=yaw
 	g.zoom_target=12.8 if wide else (6.6 if shot%3==1 else 8.0)
+	w.siege_shot=other!=null and other.kind=="wall"
 	w.zoom=g.zoom_target
 	if cut: w.distance_frame=w.zoom
 	w.camera_update()

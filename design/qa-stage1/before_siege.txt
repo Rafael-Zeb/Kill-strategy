@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Medium raid cash=50 workers=1 paid=0.0 ready=13.0 HQ=117.4 attackers=0
+Medium raid cash=0 workers=0 paid=62.0 ready=74.9 HQ=73.7 attackers=0
+Medium raid cash=0 workers=1 paid=52.0 ready=64.9 HQ=80.4 attackers=0
+Medium raid cash=0 workers=2 paid=32.0 ready=44.9 HQ=94.7 attackers=0
+CHECKS 113 FAILURES 0

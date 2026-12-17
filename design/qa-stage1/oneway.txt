@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SIEGE target=0 lane=0 breach=4.6 finish=32.9 crossed=true win=1 gaps=1
+SIEGE target=0 lane=1 breach=6.1 finish=36.0 crossed=true win=1 gaps=1
+SIEGE target=0 lane=2 breach=4.6 finish=36.7 crossed=true win=1 gaps=1
+SIEGE target=1 lane=0 breach=4.9 finish=37.0 crossed=true win=0 gaps=1
+SIEGE target=1 lane=1 breach=6.4 finish=42.2 crossed=true win=0 gaps=1
+SIEGE target=1 lane=2 breach=4.9 finish=42.8 crossed=true win=0 gaps=1
+CHECKS 733 FAILURES 0

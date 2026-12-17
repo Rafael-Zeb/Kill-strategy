@@ -38,6 +38,7 @@ var fence_level=[1,1]
 var masonry
 var stone
 var filming=false
+var siege_shot=false
 var yaw=0.0
 var street_yaw=0.07
 var contact=PlaneMesh.new()
@@ -74,7 +75,7 @@ func ground(q):
 func camera_update():
 	center=center.clamp(Vector2(15,5),Vector2(45,67))
 	var close=1.0-smoothstep(5.2,15.5,distance_frame)
-	var pitch=deg_to_rad(lerpf(43.0,3.5,close))
+	var pitch=deg_to_rad(lerpf(43.0,16.0 if filming and siege_shot else 3.5,close))
 	yaw=street_yaw if filming else lerpf(0.315,wrapf(street_yaw,-PI,PI),close)
 	camera.fov=lerpf(32,55,close)
 	var distance=distance_frame*0.5/tan(deg_to_rad(camera.fov)*0.5)
@@ -290,7 +291,10 @@ func animate(v,e,s,dt):
 	var call_pose=0.0
 	if e.k:
 		v.aura.visible=e.buff>s.time
-		if v.aura.visible: v.aura.scale=Vector3(0.64,0.085,0.64)*(1.0+0.10*sin(elapsed*8))
+		if v.aura.visible:
+			# The old 0.33-unit ring disappeared under boots in a crowd.
+			v.aura.scale=Vector3(1.33,1.1,1.33)*(1.0+0.08*sin(elapsed*8))
+			v.aura.position.y=0.25
 	if e.captain:
 		call_pose=sin(PI*clampf((render_time-e.cast)/1.15,0,1))
 		body.scale*=1.13
@@ -437,6 +441,9 @@ func in_front(e):
 	if distance_frame>=10.0: return depth>0.0
 	# Keep the focus clear in crowded alleys and when crossing tree canopies.
 	if e.kind=="man": return depth>2.65
+	# A sniper tower just behind the camera can cover the entire gate
+	# with the edge of its roof when the reporter swings around a leader.
+	if filming and siege_shot and depth<3.25: return false
 	var sideways=absf(diff.dot(camera.basis.x))
 	return depth>0 and (depth>camera.position.distance_to(focus)-0.25 or sideways>e.r+0.48)
 
@@ -492,6 +499,18 @@ func update_fences(s):
 				part.position.y=R.altitude(p.y)+maxf(0,0.1-(s.time-w.hit)*0.45)
 			part.visible=(t==0 or s.visible(0,p)) and (distance_frame>=9 or camera.position.distance_to(part.position)>2.0)
 
+func bank_height(e,active):
+	# A foreground bank in Air can cover the entire gate in the default
+	# view. Fold it like the foreground city, without changing collision.
+	if distance_frame<9.0: return 1.0
+	var bank=xyz(e.p,1.9)
+	for p in active:
+		var delta=bank-p
+		if delta.length_squared()>64 or delta.dot(camera.basis.z)<=0: continue
+		if absf(delta.dot(camera.basis.x))<2.1 and absf(delta.dot(camera.basis.y))<2.2:
+			return 0.16
+	return 1.0
+
 func sync(s,dt,subtick=0.0):
 	elapsed+=dt
 	render_time=s.time+subtick
@@ -517,6 +536,11 @@ func sync(s,dt,subtick=0.0):
 		if not s.all.has(id):
 			views[id].root.queue_free()
 			views.erase(id)
+	var active=PackedVector3Array()
+	if distance_frame>=9.0:
+		for u in s.all.values():
+			if u.team==0 and u.kind=="man" and u.k and (u.focus or u.buff>s.time or u.hit>s.time-1.0):
+				active.append(xyz(u.p,1.25))
 	for e in s.all.values():
 		var known=e.team==0 or (s.explored(0,e.p) if e.team==-1 else s.visible(0,e.p))
 		if not known:
@@ -533,6 +557,8 @@ func sync(s,dt,subtick=0.0):
 		if e.kind=="man":
 			v.root.position=v.root.position.lerp(xyz(e.p),1.0-exp(-dt*14))
 			animate(v,e,s,dt)
+		elif e.kind=="node" and not e.k:
+			v.root.scale.y=lerpf(v.root.scale.y,bank_height(e,active),minf(1,dt*9))
 		elif e.kind=="node" and e.k==1:
 			var fill=float(e.hp)/e.maxhp
 			v.root.scale=Vector3(0.46+0.54*fill,0.21+0.79*fill,0.46+0.54*fill)
