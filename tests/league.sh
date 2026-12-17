@@ -8,7 +8,17 @@ mkdir -p "$D"
 runner="${GODOT:-$HOME/Downloads/Godot.app/Contents/MacOS/Godot}"
 if [[ ! -x "$runner" ]]; then runner="${GODOT:-godot}"; fi
 cmd=("$runner" --headless --quit-after 1)
-if [[ ${PACKED_LEAGUE:-0} != 1 ]]; then cmd+=(--path . -s tests/league.gd); fi
+if [[ ${PACKED_LEAGUE:-0} == 1 ]]; then
+    pack="${runner%.*}.pck"
+    for src in game/{battle,brain,perimeter,rules}.gd tests/league.gd; do
+        if [[ ! -f "$pack" || "$src" -nt "$pack" ]]; then
+            echo "Stale simulation package: regenerate it with tests/package_league.gd" >&2
+            exit 2
+        fi
+    done
+else
+    cmd+=(--path . -s tests/league.gd)
+fi
 jobs_to_wait=()
 logs=()
 for ((i=0;i<$3;i++)); do

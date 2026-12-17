@@ -21,6 +21,7 @@ var first_route=-1
 var last_route=-1
 var change_log=[]
 var field_worker=0
+var scout=0
 var tier_times=[-1,-1]
 var first_unit=-1
 
@@ -64,6 +65,21 @@ func plan(s,k,worker):
 			if not s.site(t,k,p): return s.build(t,k,p,[worker])!=null
 	return false
 
+func scout_street(s,u,goods):
+	# Send one empty courier to a public lane, never to an unseen node.
+	# Another source is selected only after the courier has revealed it.
+	if scout and s.all.has(scout) and s.all[scout].order=="move": return false
+	var lanes=[0] if not goods else [1 if s.condition==2 else 2]
+	if not goods and s.condition: lanes.append(s.condition)
+	for lane in lanes:
+		var point=R.LANES[lane]
+		if t: point.y=72-point.y
+		if s.explored(t,point): continue
+		s.move(u,point)
+		scout=u.id
+		return true
+	return false
+
 func labor(s,crew,team,cash_first=false):
 	var free=[]
 	var scrap_count=0
@@ -84,6 +100,7 @@ func labor(s,crew,team,cash_first=false):
 		elif u.order!="idle": continue
 		var node=s.supply(u,k)
 		if not node:
+			if u.order=="idle" and scout_street(s,u,k): continue
 			node=s.supply(u,1-k)
 		if node and (u.order=="idle" or u.target!=node.id):
 			if u.order=="gather" and u.goods==1: scrap_count-=1

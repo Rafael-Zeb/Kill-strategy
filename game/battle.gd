@@ -267,12 +267,14 @@ func population(t):
 	return [n,mini(cap,R.LIMIT)]
 
 # Only explicit orders on a resource may send a worker across the crossing.
-func supply(u,k):
+func supply(u,k,known_only=true):
 	var best=null
 	var distance=INF
 	var start=free_cell(u.p)
 	for e in all.values():
-		if e.kind!="node" or e.k!=k or e.hp<=0: continue
+		if e.kind!="node" or e.k!=k: continue
+		if known_only and not explored(u.team,e.p): continue
+		if e.hp<=0: continue
 		if (e.p.y-36)*(1 if u.team==0 else -1)<=0: continue
 		var d=u.p.distance_squared_to(e.p)
 		if d>=distance: continue
@@ -1189,7 +1191,8 @@ func step():
 		if not turning: turning=[time,"У обеих сторон закончились средства на бойцов · ничья"]
 	if tick%100==0 or winner>=0: sample()
 
-# A finite economy can end without anyone able to field a fighter.
+# Only the neutral referee checks all remaining deposits. A still-hidden
+# bank can be scouted, so the two sides are not stranded yet.
 func exhausted():
 	if leader>=0: return false
 	for e in all.values():
@@ -1202,6 +1205,6 @@ func exhausted():
 		if not building(t,4,false):
 			minimum+=R.BUILD[4][1]
 			scrap=R.BUILD[4][2]
-		if teams[t].scrap<scrap and not supply(h,1) and not units(t,0).any(func(u): return u.load and u.goods==1): continue
-		if teams[t].cash>=minimum or zones[0].owner==t or supply(h,0): return false
+		if teams[t].scrap<scrap and not supply(h,1,false) and not units(t,0).any(func(u): return u.load and u.goods==1): continue
+		if teams[t].cash>=minimum or zones[0].owner==t or supply(h,0,false): return false
 	return true
