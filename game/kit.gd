@@ -167,26 +167,76 @@ func insignia(side):
 		box(0,1.76,0,0.54,0.12,0.55,YELLOW)
 	return mesh()
 
-# Crouched rooftop spotter: bright cap/lens, hunched coat and readable bent
-# limbs. This is a single batched game prop, not an extra combat unit.
+# Crouched rooftop spotter, batched as one prop rather than an extra unit.
+# Dark limbs frame the bare face and high-contrast marks at the game camera.
 func spotter(side):
-	var coat=TEAM[side]
+	var punk=side==0
+	var coat="493047" if punk else "704937"
+	var fabric="704367" if punk else "aa654b"
 	var trim=LIGHT[side]
+	var trouser="302a3a" if punk else "3f3635"
+	var denim="4e465e" if punk else "695243"
+	var skin="d39a73" if punk else "e6b081"
+	var glint="f0bc90" if punk else "ffcf96"
+	var shade="925842" if punk else "ad6748"
 	for j in [-1,1]:
-		var knee=Vector3(j*0.27,0.44,0.27 if j>0 else -0.12)
-		beam(Vector3(j*0.15,0.64,-0.08),knee,0.23,DARK[side])
-		beam(knee,Vector3(j*0.26,0.13,-0.05),0.18,IRON)
-		box(j*0.26,0.10,0.05,0.23,0.16,0.36,INK)
-	shape(Vector3(0,0.87,-0.08),0.74,0.60,0.49,coat,6,1.07,Vector3(0.15,0,0))
-	box(0,0.66,-0.07,0.60,0.10,0.45,INK)
-	tower(0,1.31,0.055,0.39,0.35,CREAM,0.92)
-	tower(0,1.50,0.04,0.48,0.16,trim,0.80)
-	box(0,1.46,0.22,0.41,0.055,0.20,INK)
+		var knee=Vector3(j*0.26,0.44,0.34 if j>0 else -0.05)
+		var ankle=Vector3(j*0.26,0.18,0.21 if j>0 else -0.22)
+		beam(Vector3(j*0.15,0.65,-0.12),knee,0.23,trouser)
+		beam(knee,ankle,0.17,denim)
+		shape(knee+Vector3(0,0.025,0.04),0.21,0.17,0.13,coat,6,0.91,Vector3(0.6,0,j*0.12))
+		var z=ankle.z+0.06
+		box(ankle.x,0.065,z,0.26,0.075,0.40,INK)
+		shape(Vector3(ankle.x,0.136,z),0.25,0.13,0.38,"50445b" if punk else "4f3330",8,0.82)
+		box(ankle.x,0.10,z+0.17,0.18,0.09,0.075,IRON)
+		for l in 3:
+			box(ankle.x,0.204,z-0.02+l*0.04,0.10,0.013,0.015,trim if punk and l==0 else "a6968a")
+	# Uneven hem, broad shoulders and a raised collar around the face.
+	shape(Vector3(0,0.85,-0.11),0.57,0.53,0.43,coat,8,1.28,Vector3(0.25,0,-0.11))
+	shape(Vector3(-0.02,1.02,-0.17),0.69,0.24,0.43,fabric,8,0.79,Vector3(0.25,0,-0.09))
+	box(0,0.68,-0.13,0.58,0.086,0.43,INK,-0.08)
+	box(0.06,0.69,0.091,0.13,0.086,0.065,"b8a394",-0.08)
+	shape(Vector3(-0.025,1.13,-0.012),0.44,0.16,0.35,INK,8,0.83,Vector3(0.14,0,-0.14))
 	for j in [-1,1]:
-		var elbow=Vector3(j*0.36,0.88,0.13 if j>0 else 0.02)
-		beam(Vector3(j*0.28,1.06,-0.035),elbow,0.19,coat)
-		beam(elbow,Vector3(j*0.065,1.10,0.43 if j>0 else 0.19),0.13,CREAM)
-	# Oversized ink silhouette and a bright geometric lens read from above.
+		beam(Vector3(j*0.17,1.12,0.13),Vector3(j*0.067,0.95,0.16),0.081,fabric)
+		var shoulder=Vector3(j*0.28,1.04,-0.12)
+		var elbow=Vector3(j*0.35,0.87,0.15 if j>0 else 0.01)
+		var cuff=Vector3(j*0.11,1.075,0.36 if j>0 else 0.12)
+		beam(shoulder,elbow,0.213,fabric if j>0 else coat)
+		beam(elbow,cuff,0.16,coat if j>0 else fabric)
+		beam(cuff.lerp(elbow,0.18),cuff,0.168,INK)
+		shape(cuff+Vector3(-j*0.042,0.025,0.043),0.11,0.102,0.135,glint,6,0.91)
+	# A diagonal strap and a sun-faded faction patch interrupt the jacket.
+	beam(Vector3(-0.29,1.12,-0.23),Vector3(0.24,0.69,-0.26),0.064,INK)
+	beam(Vector3(-0.09,1.12,0.11),Vector3(0.22,0.72,0.12),0.055,INK)
+	box(0.089,0.876,0.164,0.12,0.081,0.039,"9c8a85",0.63)
+	box(-0.299,0.97,0.011,0.085,0.11,0.097,trim,0.18)
+	box(-0.296,0.97,0.07,0.060,0.037,0.031,INK,-0.16)
+	shape(Vector3(0.01,1.26,0.026),0.292,0.21,0.30,shade,8,1.13,Vector3(0.14,0,0))
+	shape(Vector3(0.01,1.376,0.023),0.36,0.26,0.329,skin,10,0.83,Vector3(0.12,0,0))
+	for j in [-1,1]:
+		shape(Vector3(0.01+j*0.166,1.354,0.047),0.073,0.106,0.094,skin,6,0.9)
+		shape(Vector3(0.01+j*0.09,1.334,0.161),0.108,0.069,0.058,glint,6,0.92)
+		box(0.01+j*0.078,1.384,0.180,0.065,0.028,0.038,INK,-j*0.19)
+		box(0.01+j*0.075,1.378,0.201,0.024,0.014,0.007,"f5e1c6")
+		box(0.01+j*0.078,1.417,0.166,0.077,0.019,0.024,"533934",-j*0.16)
+	shape(Vector3(0.012,1.345,0.198),0.068,0.074,0.107,glint,6,0.68,Vector3(-0.14,0,0))
+	box(0.013,1.281,0.171,0.080,0.021,0.035,"633c44",-0.10)
+	if punk:
+		# Off-centre shock of dyed hair and a low band instead of a square cap.
+		shape(Vector3(-0.024,1.477,0.017),0.375,0.12,0.35,INK,8,0.82)
+		for i in 5:
+			shape(Vector3(-0.052,1.53+sin(i*0.8)*0.072,-0.11+i*0.07),0.12,0.14,0.11,trim if i%2 else "d64bce",5,0.18,Vector3(0.2,0,-0.44))
+		shape(Vector3(-0.182,1.303,0.077),0.045,0.059,0.045,"ffd27f",8,0.94)
+	else:
+		# Ribbed knit cap and a warm turned-up edge, with the face unobscured.
+		shape(Vector3(0.007,1.495,-0.008),0.39,0.17,0.36,"3a3538",10,0.69,Vector3(0.08,0,0))
+		shape(Vector3(0.007,1.438,-0.011),0.396,0.068,0.378,"665346",10,0.92,Vector3(0.07,0,0))
+		for i in 9:
+			var a=i*TAU/9
+			beam(Vector3(0.006+sin(a)*0.163,1.467,cos(a)*0.15),Vector3(0.006+sin(a)*0.141,1.548,cos(a)*0.13),0.019,"81705f")
+		box(-0.070,1.443,0.177,0.092,0.056,0.028,trim)
+	# Keep the oversized comic silhouette and shared visual-effect anchor fixed.
 	var tip=R.LOOKOUT_TIP
 	beam(Vector3(0,tip.y,-0.07),tip-Vector3(0,0,0.07),0.13,INK)
 	box(tip.x,tip.y,tip.z-0.045,0.145,0.145,0.09,trim)
