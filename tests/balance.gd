@@ -132,7 +132,7 @@ func abilities():
 	for i in 3:
 		s.time+=1.2
 		s.fire(v,b)
-	check(near(v.hp,4.75) and b.hp==12,"Every third hit")
+	check(near(v.hp,4.75) and b.hp==R.health(0,1,1)-18,"Every third hit")
 	s.fire(g,tank)
 	check(near(tank.slow-s.time,1.2) and tank.hp==92,"Slow")
 	for i in 4:

@@ -364,8 +364,13 @@ func pick(q):
 		if e.team!=0 and not (s.explored(0,e.p) if e.team==-1 else s.visible(0,e.p)): continue
 		if not world.in_front(e): continue
 		var h=0.88 if e.kind=="man" else 1.2
-		var p=world.project(e.p,h)
-		var radius=maxf(22, (world.project(e.p+Vector2.RIGHT*(e.r+0.25),h)-p).length())
+		var middle=world.xyz(e.p,h)
+		# A behind-camera worker can project onto the opposite gate. Never
+		# grow a hit disc from two points on different sides of the eye plane.
+		if not world.camera.is_position_in_frustum(middle): continue
+		var p=world.camera.unproject_position(middle)
+		var rim=middle+world.camera.global_basis.x*(e.r+0.25)
+		var radius=maxf(22,world.camera.unproject_position(rim).distance_to(p))
 		var d=p.distance_to(q)
 		if e.kind=="house" and zoom_target>=9:
 			var label=building_label_rect(e)

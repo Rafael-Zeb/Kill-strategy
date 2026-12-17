@@ -66,6 +66,7 @@ func stage(side):
 	g.center_on(Vector2(30,22))
 	var q=w.project(Vector2(30,22),1)
 	check(g.over_board(q),"Wall in board hit area")
+	check(not g.pick(q),"Offscreen home worker cannot intercept a gate pick")
 	click(q,MOUSE_BUTTON_RIGHT)
 	check(crowd.all(func(v):return v.order=="attack" and v.target<0),"Mouse attacks intact gate")
 	for v in crowd: s.reset(v,"hold")
@@ -88,7 +89,11 @@ func stage(side):
 	await redraw()
 	check(g.reporting and g.director.subject==u.id and g.R.CALLS[side] in g.broadcast_title,"Reporter follows activated leader")
 	if side==0:
-		check(not w.views[s.teams[1].tower.id].root.visible,"No roof between camera and gate")
+		var tower=s.teams[1].tower
+		var obstruction=w.xyz(tower.p,2.4)-w.focus
+		# A roof behind the focus or away from its sight line may remain visible.
+		var would_cover=obstruction.dot(w.camera.basis.z)>0 and absf(obstruction.dot(w.camera.basis.x))<tower.r+0.65
+		check(not would_cover or not w.views[tower.id].root.visible,"No roof between camera and gate")
 	await take(name+"_reporter")
 	g.act("report")
 	var pinch=InputEventMagnifyGesture.new()
