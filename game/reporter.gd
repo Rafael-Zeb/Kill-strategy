@@ -43,6 +43,7 @@ func choose_shot(s):
 		if u.k and u.strike>=s.time-1.6: score+=12
 		if u.hit>=s.time-1.5: score+=14
 		if u.defending: score+=9
+		if u.captain and u.buff>s.time: score+=90
 		if u.id==subject: score-=4
 		if u.moving: score+=2
 		if u.k: score+=5
@@ -79,6 +80,7 @@ func update(g,dt):
 		for i in 3:
 			if u.p.distance_to(s.zones[i].p)<3.5:
 				title=R.LOCATIONS[i].to_upper()+"   /   "+("БОЙ ЗА ТОЧКУ" if s.zones[i].contested else R.title(u).to_upper())
+		if u.captain and u.buff>s.time: title=R.CAPTAINS[u.side]+"  /  "+R.CALLS[u.side]+"  ·  "+str(ceili(u.buff-s.time))+" с"
 	# Check the entire camera arc from the fight midpoint, including the
 	# far end of the pan, so a nearby corner won't cut off the close-up.
 	var pan=0.052*(1 if shot%2 else -1)

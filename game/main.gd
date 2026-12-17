@@ -75,6 +75,12 @@ func _process(dt):
 				alarm=ev[1]
 				alarm_until=ui_time+7
 				sound.play_fx("alarm")
+			elif ev[0]=="call" and (ev[2]==0 or s.visible(0,ev[1])):
+				var answer=R.COUNTERS[ev[3]] if ev[2] else "В группе: %d"%ev[4]
+				toast(R.CAPTAINS[ev[3]]+" · "+R.CALLS[ev[3]]+" · "+answer)
+				sound.play_fx("claim" if ev[2]==0 else "alarm")
+			elif ev[0]=="fallen_leader" and ev[2]==0:
+				toast(R.CAPTAINS[ev[3]]+" выбыл · новый найм через %d с"%R.REJOIN)
 			elif ev[0]=="flag":
 				capture_notice=R.LOCATIONS[ev[3]]+"   /   "+("Свободно" if ev[2]<0 else ("Наш район" if not ev[2] else "Район противника"))
 				notice_end=ui_time+2.25
@@ -174,6 +180,22 @@ func act(a):
 			sound.silence(muted)
 		"f0","f1": faction=k
 		"d0","d1","d2": difficulty=k
+		"captain_focus":
+			var u=s.teams[0].captain
+			if u:
+				choose([u])
+				center_on(u.p)
+		"captain":
+			var u=s.teams[0].captain
+			if u:
+				if not s.call_squad(0): toast("Способность ещё не готова")
+			else:
+				u=s.hire_captain(0)
+				if u:
+					choose([u])
+					center_on(u.p)
+					toast(R.CAPTAINS[faction]+" в строю · способность справа вверху")
+				else: toast(s.reason)
 		"play": start_match()
 		"menu":
 			mode="menu"

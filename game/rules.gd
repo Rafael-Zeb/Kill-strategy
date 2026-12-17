@@ -16,6 +16,17 @@ const MEN = [
 	[WORKER,[40,30,5,1,2.875,12,1,1.0],[55,21,4,4.5,2.3,15,1,1.2],[85,80,6,1,1.15,22,2,1.5],[110,26,2,6,1.15,26,3,0.5]],
 	[WORKER,[45,36,6,1,2.10,13,1,1.2],[60,25,6,5,1.65,17,1,1.4],[90,96,7,1,1.08,24,2,1.8],[120,30,2,6,1.0,29,3,0.5]]
 ]
+const CAPTAINS=["Эхо","Бастион"]
+const CALLS=["Смена фланга","Стойка"]
+const COUNTERS=["Пропустите рывок и прикройте фланг","Отойдите до конца стойки"]
+const CAPTAIN_PRICE=80
+const REJOIN=70.0
+const RECAST=42.0
+const DURATION=6.0
+const SQUAD_RADIUS=5.5
+const SQUAD_LIMIT=5
+const CHORUS_SPEED=1.48
+const BRACE_DAMAGE=0.72
 const START_CASH=130
 const START_SCRAP=80
 const POP=[1,1,1,2,2]
@@ -124,7 +135,7 @@ static func route(index:int,team:int) -> Array:
 
 static func title(e):
 	match e.kind:
-		"man": return NAMES[e.side][e.k]
+		"man": return CAPTAINS[e.side] if e.get("captain",false) else NAMES[e.side][e.k]
 		"wall": return "Ворота" if e.gate else "Ограда"
 		"house": return BUILD[e.k][0]
 		_: return ["Банк","Свалка"][e.k]

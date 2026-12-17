@@ -233,6 +233,13 @@ func make(e):
 					kit.tower((i-1)*0.19,1.02,-0.38,0.2,0.75-0.09*i,"9dbcca")
 				kit.box(0,0.97,-0.36,0.6,0.15,0.32,Kit.INK)
 			v["pack%d"%k]=mesh_node(kit.mesh(),v.root)
+		if e.captain: v.insignia=mesh_node(Kit.new().insignia(e.side),model)
+		if e.k:
+			v.aura=mesh_node(ripple,v.root)
+			v.aura.material_override=flashes[e.side]
+			v.aura.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			v.aura.position.y=0.13
+			v.aura.visible=false
 		var badge=Kit.new()
 		for j in e.level-1: badge.box(0,1.76+j*0.17,0,0.54,0.086,0.25,"ffe451")
 		if e.level>1: mesh_node(badge.mesh(),v.root)
@@ -280,6 +287,19 @@ func animate(v,e,s,dt):
 	body.rotation=Vector3(punch*0.17-wind*0.09-hit*0.27+absf(gait)*0.14+duck*0.36,
 		twist+breath*0.045+gait*0.12,gait*0.07+handed*hit*0.23)
 	body.scale=Vector3.ONE*((1.17 if e.k==3 else 0.96)+0.05*(e.level-1))
+	var call_pose=0.0
+	if e.k:
+		v.aura.visible=e.buff>s.time
+		if v.aura.visible: v.aura.scale=Vector3(0.64,0.085,0.64)*(1.0+0.10*sin(elapsed*8))
+	if e.captain:
+		call_pose=sin(PI*clampf((render_time-e.cast)/1.15,0,1))
+		body.scale*=1.13
+		if not e.side:
+			body.position.y+=call_pose*0.31
+			body.rotation.z+=call_pose*0.32
+		else:
+			body.position.y-=call_pose*0.18
+			body.rotation.x-=call_pose*0.21
 	for key in v.limbs:
 		var arm=key.begins_with("Arm")
 		var sign_x=1 if key.ends_with("R") else -1
@@ -307,6 +327,9 @@ func animate(v,e,s,dt):
 			out+=sign_x*(cheer*0.52+hit*0.24)
 		elif not e.moving:
 			forward+=sign_x*(0.07+wind*0.25+punch*0.14)
+		if arm and call_pose:
+			forward-=call_pose*(2.5 if not e.side else 1.15)
+			out+=call_pose*sign_x*(0.62 if not e.side else -0.15)
 		var limb=v.limbs[key]
 		limb.rotation=limb.rotation.lerp(Vector3(forward,across,out),minf(1.0,dt*21))
 	if e.k==0:

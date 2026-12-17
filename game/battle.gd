@@ -95,7 +95,7 @@ func _init(faction=0, difficulty=1, sparring=-1):
 
 func dict_team(side):
 	return {"side":side,"cash":R.START_CASH,"scrap":R.START_SCRAP,"remainder":[0,0],"levels":[1,1,1,1,1],
-		"spawns":0,"hq":null,"tower":null,"earned":[0,0],"made":0,"lost":0,"razed":0,"peak":0,"warning":-100}
+		"spawns":0,"hq":null,"tower":null,"earned":[0,0],"made":0,"lost":0,"razed":0,"peak":0,"warning":-100,"captain":null,"rejoin":0.0,"calls":0,"captains":0}
 
 func entity(t,kind,k,p,radius,hp):
 	serial += 1
@@ -167,13 +167,53 @@ func recruit(b,k):
 	u.merge({"level":lvl,"speed":a[4],"pace":a[4],"hits":0,"last_victim":0,"yield_pct":100,
 		"order":"idle","target":0,"work":0.0,"slow":0.0,"load":0,"goods":0,
 		"route":[],"path":PackedVector2Array(),"goal":Vector2i(-1,-1),"rev":-1,
-		"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
+		"captain":false,"buff":-1.0,"cast":-100.0,"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
 	if k:
 		team.made += 1
 		team.peak = maxi(team.peak,army(t).size())
 	if b.lane>=0: lane([u],b.lane)
 	elif b.rally!=Vector2.ZERO: move(u,b.rally)
 	return u
+
+func captain_lock(t):
+	var team=teams[t]
+	if team.captain: return "Лидер уже в бою"
+	if team.hq.level<2: return "Нужен штаб II"
+	if time<team.rejoin: return "Возвращение через %d с"%ceili(team.rejoin-time)
+	var pop=population(t)
+	if pop[0]>=pop[1]: return "Нужна ещё одна койка"
+	if team.cash<R.CAPTAIN_PRICE: return "Нужно $%d"%R.CAPTAIN_PRICE
+	return ""
+
+func hire_captain(t):
+	reason=captain_lock(t)
+	if reason or not pay(t,R.CAPTAIN_PRICE,0): return null
+	var team=teams[t]
+	# Same infantry upgrades and collision as a line fighter; the extra
+	# cost buys a tactical call, not a secretly stronger attack.
+	var u=recruit(team.hq,1)
+	u.captain=true
+	team.captain=u
+	team.captains+=1
+	return u
+
+func chorus_members(t):
+	var u=teams[t].captain
+	if not u: return []
+	var group=army(t).filter(func(v):return v.p.distance_to(u.p)<=R.SQUAD_RADIUS and not blocked(u.p,v.p) and clear_street(u.p,v.p))
+	group.sort_custom(func(a,b):return a.p.distance_squared_to(u.p)<b.p.distance_squared_to(u.p))
+	return group.slice(0,R.SQUAD_LIMIT)
+
+func call_squad(t):
+	var u=teams[t].captain
+	if not u or time<u.cast+R.RECAST: return false
+	var group=chorus_members(t)
+	if not group: return false
+	for member in group: member.buff=time+R.DURATION
+	u.cast=time
+	teams[t].calls+=1
+	events.append(["call",u.p,t,u.side,group.size()])
+	return true
 
 func units(t,k=-1):
 	var out = []
@@ -568,6 +608,7 @@ func walk_to(u,p,reach):
 	var next = u.path[0]
 	if u.path.size()==1 and next==Vector2(end) and Vector2(end).distance_to(aim)<0.7 and map.is_in_boundsv(Vector2i(aim.round())) and not map.is_point_solid(Vector2i(aim.round())):
 		next=aim
+	if not u.side and u.buff>time: step*=R.CHORUS_SPEED
 	u.angle=atan2(next.x-u.p.x,next.y-u.p.y)
 	var next_p=u.p.move_toward(next,step)
 	var enemy_fort=forts[1-u.team]
@@ -738,6 +779,7 @@ func damage(e,amt,attacker):
 		var ranged=attacker.kind=="house" or attacker.k in [2,4]
 		if not e.side and ranged: amt*=0.8
 		elif e.side and not ranged: amt*=0.85
+	if e.kind=="man" and e.side==1 and e.buff>time: amt*=R.BRACE_DAMAGE
 	if contact<0 and e.kind=="man" and e.k>0 and attacker.kind=="man": contact=roundi(time)
 	e.hp-=amt
 	e.hit=time
@@ -766,6 +808,10 @@ func damage(e,amt,attacker):
 			winner=attacker.team
 			victory="hq"
 	elif e.k>0:
+		if e.captain:
+			teams[e.team].captain=null
+			teams[e.team].rejoin=time+R.REJOIN
+			events.append(["fallen_leader",e.p,e.team,e.side])
 		teams[e.team].lost+=1
 		if first_loss<0: first_loss=e.side
 	all.erase(e.id)

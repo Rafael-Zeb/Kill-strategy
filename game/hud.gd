@@ -306,6 +306,10 @@ func overlay():
 		var house=e.kind=="house"
 		if house and (e.built<1 or e.upgrade):
 			work_bar(e)
+		if not house and e.captain:
+			var tag=world.project(e.p,3.20)
+			slab(Rect2(tag.x-46,tag.y-21,92,21),INK,3)
+			text_at(tag.x-46,tag.y-5,R.CAPTAINS[e.side],15,COLORS[e.side],92,true)
 		if not active and not house and e.team==0 and e.hp>=e.maxhp: continue
 		if world.distance_frame<=8 and e.hp>=e.maxhp: continue
 		var ht=label_height(e) if house else 2.12
@@ -453,6 +457,16 @@ func top():
 		slab(Rect2(mid-w/2,TOP+12+offset,w,35),Color("13121de6"),3)
 		text_at(mid-w/2,TOP+35+offset,prompt,16,BAD if tool=="place" and site_reason!="" else GOLD,w,true)
 	if alarm_until>ui_time: button(Rect2(17,TOP+14,186,46),"alarm","Под атакой  →","",BAD,INK,17,3)
+
+	if t.hq.level>=2:
+		var u=t.captain
+		var wait_left=ceili(maxf(0,(u.cast+R.RECAST if u else t.rejoin)-s.time))
+		var title=R.CALLS[faction] if u else R.CAPTAINS[faction]
+		var sub=("%d с"%wait_left) if wait_left else ("Применить" if u else "Нанять · $%d"%R.CAPTAIN_PRICE)
+		var x0=size.x-181
+		button(Rect2(x0,TOP+11,164,54),"captain",title,sub,PANEL if wait_left else COLORS[faction],PAPER if wait_left else INK,16,3)
+		tips["captain"]=R.CAPTAINS[faction]+"  /  "+R.CALLS[faction]+"\nДо 5 бойцов рядом · 6 с · перезарядка 42 с\n"+("Скорость +48%" if not faction else "Получаемый урон −28%")
+		if u: icon_key(Rect2(x0-56,TOP+11,49,54),"captain_focus","army","","Показать лидера")
 
 func draw_hint():
 	var a=action_at(pointer)

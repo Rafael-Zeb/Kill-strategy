@@ -111,6 +111,22 @@ func think(s):
 		urgent=home.size()<=attackers
 	manage_base(s,team,men,crew,threat,urgent,sec)
 	dispatch(s,team,men,threat,urgent,sec)
+	lead(s,team,men,threat,urgent)
+
+func lead(s,team,men,threat,urgent):
+	var u=team.captain
+	if not u:
+		if not urgent and team.hq.level>=2 and men.size()>=3 and team.cash>=R.CAPTAIN_PRICE+20 and s.time>=team.rejoin:
+			s.hire_captain(t)
+		return
+	if s.time<u.cast+R.RECAST: return
+	var group=s.chorus_members(t)
+	if group.size()<2: return
+	var contact=group.any(func(v):return v.hit>s.time-2 or v.focus!=0)
+	var running=group.filter(func(v):return v.moving).size()>=2
+	if team.side==0 and running and (contact or threat or absf(u.p.y-36)<14):
+		s.call_squad(t)
+	if team.side==1 and contact: s.call_squad(t)
 
 func manage_base(s,team,men,crew,threat,urgent,sec):
 	var h=team.hq

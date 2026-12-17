@@ -150,6 +150,23 @@ func fence(side,level,length,damage=0,gate=false):
 		for i in 3: box(x,0.46+i*0.22,0,0.23,0.10,0.48,YELLOW,-0.36)
 	return mesh()
 
+# Worn above the crowd: a slung twin speaker and a tall comb for Echo;
+# a squared shield with a gold chevron and a broad shoulder yoke for Bastion.
+func insignia(side):
+	if not side:
+		box(-0.38,1.63,-0.28,0.065,1.78,0.065,INK)
+		box(-0.69,2.28,-0.26,0.69,0.45,0.09,TEAM[0],0.13)
+		bolt(-0.67,2.3,-0.18,YELLOW)
+		speaker(0.0,1.00,-0.41)
+		for j in 5: box(0.0,1.87+0.12*sin(j*0.78),-0.18+j*0.09,0.14,0.35,0.09,LIGHT[0],0.09)
+	else:
+		box(0,1.36,-0.02,1.06,0.16,0.43,TEAM[1])
+		box(0.42,0.89,0.36,0.63,1.22,0.12,INK)
+		box(0.42,0.89,0.44,0.54,1.09,0.07,TEAM[1])
+		for j in [-1,1]: box(0.42+0.12*j,1.03,0.49,0.095,0.35,0.06,YELLOW,j*0.75)
+		box(0,1.76,0,0.54,0.12,0.55,YELLOW)
+	return mesh()
+
 func structure(k,s,l):
 	var neko=k==4 and s==0
 	var r=R.BUILD[k][5]*0.89
