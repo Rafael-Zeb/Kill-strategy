@@ -17,6 +17,8 @@ var buttons=[]
 var mode="menu"
 var faction=0
 var difficulty=1
+var condition=0
+var match_seed=0
 var s
 var world
 var selected=[]
@@ -201,7 +203,10 @@ func menu():
 	text_at(x,y+556,"СЛОЖНОСТЬ ИИ",16,MUTED)
 	for i in 3:
 		button(Rect2(x+122*i,y+572,114,49),"d"+str(i),DIFF[i],"",PAPER if difficulty==i else PANEL,INK if difficulty==i else PAPER,17,3)
-	button(Rect2(x,y+659,357,76),"play","НАЧАТЬ БОЙ    →","",GOLD,INK,25,5)
+	for i in 3:
+		button(Rect2(x+122*i,y+638,114,45),"map_choice"+str(i),R.CONDITIONS[i],"",GOLD if i==condition else PANEL,INK if i==condition else PAPER,16,3)
+	text_at(x,y+705,R.PREVIEW[condition],14,PAPER,390)
+	button(Rect2(x,y+720,357,57),"play","НАЧАТЬ БОЙ    →","",GOLD,INK,23,5)
 	button(Rect2(w-162,29,131,48),"sound","Звук  "+("выкл" if muted else "вкл"),"",INK,PAPER,16,3)
 
 func label_height(e):
@@ -953,8 +958,11 @@ func results():
 		for i in data.size(): text_at(x+408+t*280,y+174+i*41,data[i],19,PAPER,256,true)
 	plot(x,y+443,436,0,"Суммарная добыча")
 	plot(x+520,y+443,436,2,"Численность армии")
-	button(Rect2(x,y+611,341,65),"menu","В меню","",PANEL,PAPER,21,3)
-	button(Rect2(x+364,y+611,596,65),"play","Реванш","",GOLD,INK,21,3)
+	if s.turning:
+		text_at(x,y+594,R.clock(s.turning[0])+"   /   "+s.turning[1],18,GOLD,960)
+	button(Rect2(x,y+611,209,65),"menu","В меню","",PANEL,PAPER,19,3)
+	button(Rect2(x+226,y+611,345,65),"remix","Другие условия",R.CONDITIONS[(condition+1)%3],PANEL,PAPER,19,3)
+	button(Rect2(x+587,y+611,373,65),"play","Реванш",R.CONDITIONS[condition]+"  ·  "+str(match_seed),GOLD,INK,20,3)
 
 func modal(w,h):
 	buttons.clear()

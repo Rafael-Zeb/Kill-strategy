@@ -1,5 +1,6 @@
 """Summarize deterministic Street Wars games. Only wins count in decisive rates."""
 import argparse
+from pathlib import Path
 import csv
 from collections import Counter
 from statistics import median, mean
@@ -64,6 +65,36 @@ def summarize(games):
         print(COLUMNS[j][2:], sum(g[j + 4 * f] >= 0 for g in games for f in (0, 1)), "из", 2 * n)
 
 
+def detail_report(path, matches):
+    folder = Path(path).parent
+    if not (folder / "tactics.csv").exists():
+        return
+    with open(folder / "tactics.csv") as f:
+        tactics = {int(r["id"]): r for r in csv.DictReader(f)}
+    with open(folder / "endings.csv") as f:
+        ends = {int(r["id"]): r["ending"] for r in csv.DictReader(f)}
+    assert all(g[0] in tactics and g[0] in ends for g in matches)
+    print("Исходы", dict(Counter(ends[g[0]] for g in matches)))
+    for i, key in enumerate(["Классика", "Эфир", "Подполье"]):
+        group = [g for g in matches if int(tactics[g[0]]["condition"]) == i]
+        if not group:
+            continue
+        decided = [g for g in group if g[4] in (0, 1)]
+        stats = Counter(g[4] for g in group)
+        print(key, len(group), dict(stats), "Панки", rate(stats[0], len(decided)),
+              "Юг", rate(sum(g[3] == g[4] for g in decided), len(decided)),
+              "медиана до победы", median([g[5] for g in decided] or [-1]),
+              "исходы", dict(Counter(ends[g[0]] for g in group)),
+              "победившие старты", dict(Counter(STYLES[g[1 + g[4]]] for g in decided)))
+    rows = [tactics[g[0]] for g in matches]
+    print("Первые направления, включая -1:", dict(Counter(r[k] for r in rows for k in ("p_route", "s_route"))))
+    for k in ["p_changes", "s_changes", "p_captains", "s_captains", "p_calls", "s_calls", "breaches", "rebuilds"]:
+        print(k, sum(int(r[k]) for r in rows), "в матчах", sum(int(r[k]) > 0 for r in rows))
+    for k in ["first_break_from_tier3", "first_rebuild_time"]:
+        a = [float(r[k]) for r in rows if float(r[k]) >= 0]
+        print(k, "n", len(a), "медиана, с", median(a) if a else "—")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input")
@@ -77,3 +108,4 @@ if __name__ == "__main__":
             writer.writerow(COLUMNS)
             writer.writerows(matches)
     summarize(matches)
+    detail_report(args.input, matches)

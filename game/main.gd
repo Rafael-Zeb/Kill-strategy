@@ -35,7 +35,8 @@ func start_match():
 	if world: world.queue_free()
 	world=World.new()
 	add_child(world)
-	s=Battle.new(faction,difficulty)
+	if not match_seed: match_seed=randi_range(1,999999)
+	s=Battle.new(faction,difficulty,-1,condition,match_seed)
 	world.setup(s)
 	world.sync(s,0)
 	mode="battle"
@@ -196,7 +197,14 @@ func act(a):
 					center_on(u.p)
 					toast(R.CAPTAINS[faction]+" в строю · способность справа вверху")
 				else: toast(s.reason)
-		"play": start_match()
+		"map_choice0","map_choice1","map_choice2": condition=k
+		"remix":
+			condition=(condition+1)%3
+			match_seed=0
+			start_match()
+		"play":
+			if mode=="menu": match_seed=0
+			start_match()
 		"menu":
 			mode="menu"
 			selected.clear()

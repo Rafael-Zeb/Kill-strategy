@@ -17,6 +17,10 @@ var style=0
 var mixed_heavy=false
 var rng=RandomNumberGenerator.new()
 var first_wave=-1
+var first_route=-1
+var last_route=-1
+var change_log=[]
+var field_worker=0
 var tier_times=[-1,-1]
 var first_unit=-1
 
@@ -101,7 +105,8 @@ func think(s):
 	for i in 3: pressure[i]*=0.93
 	for e in s.all.values():
 		if e.team!=1-t or not s.visible(t,e.p): continue
-		pressure[mini(2,int(e.p.x/20))]+=1
+		if e.kind=="man" and e.k:
+			pressure[clampi(roundi((e.p.x-19)/11.0),0,2)]+=1
 		if e.kind=="man" and e.k in [2,4]: ranged=sec+50
 		if e.kind=="man" and e.k and e.p.distance_to(h.p)<14: attackers+=1
 	var threat=attackers>0
@@ -109,6 +114,15 @@ func think(s):
 	if level>=1 and threat:
 		var home=men.filter(func(u):return u.p.distance_to(h.p)<=R.BASE_RADIUS and u.order!="retreat")
 		urgent=home.size()<=attackers
+	if s.condition and not threat and not field_worker and crew.size()>=4 and sec>65:
+		for node in s.all.values():
+			if node.kind!="node" or node.k or node.p.x<30 or absf(node.p.y-36)>10: continue
+			if (node.p.y-36)*(1 if not t else -1)<=0 or not s.visible(t,node.p): continue
+			for courier in crew:
+				if courier.goods==0 and courier.order=="gather" and not courier.load:
+					s.assign(courier,node)
+					field_worker=courier.id
+					break
 	manage_base(s,team,men,crew,threat,urgent,sec)
 	dispatch(s,team,men,threat,urgent,sec)
 	lead(s,team,men,threat,urgent)
@@ -230,10 +244,34 @@ func dispatch(s,team,men,threat,urgent,sec):
 	var size=2 if not wave else mini(7,3+wave)
 	if sec>620: size=3 if sec<900 else 2
 	if sec<next_wave or not guard or (guard.size()<size and sec<next_wave+(25 if not wave else 45)): return
-	var route=1 if wave and rng.randf()<0.55 else rng.randi_range(0,2)
-	if level==2 and wave and pressure.max()>0.5: route=pressure.find(pressure.min())
-	if not wave: first_wave=sec
-	if open and (wave==0 or rng.randf()<0.65): route=open[rng.randi_range(0,open.size()-1)]
+	# The first destination is a commitment. Adapt only to public flags,
+	# our own funds and contacts the team has actually seen.
+	var route=[0,2,1,1,2][style]
+	if s.condition and style in [1,3]: route=s.condition
+	var why="Старт: "+STYLES[style]
+	if wave:
+		route=last_route
+		if open.size()==1:
+			route=open[0]
+			why="Остался один чужой или нейтральный флаг"
+		elif 0 in open and team.cash<45:
+			route=0
+			why="Не хватает денег, Рынок свободен для захвата"
+		elif pressure[last_route]>2.5:
+			route=pressure.find(pressure.min())
+			why="На прошлом маршруте замечен отряд"
+		elif style==2 and s.zones[1].owner==t:
+			route=0 if pressure[0]<pressure[2] else 2
+			why="Радио наше, идём по менее занятому флангу"
+		elif open and (last_route not in open or rng.randf()<0.45):
+			route=open[rng.randi_range(0,open.size()-1)]
+			why="Перенос атаки на неподконтрольный район"
+	else:
+		first_wave=sec
+		first_route=route
+	if last_route!=route:
+		change_log.append([sec,route,why])
+		last_route=route
 	s.lane(guard,route,true)
 	wave+=1
 	next_wave=sec+[94,72,61][level]+rng.randi_range(-12,12)-(16 if sec>=780 else 0)

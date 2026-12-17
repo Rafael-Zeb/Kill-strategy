@@ -104,6 +104,8 @@ static func fence_runs(level):
 # The same integer footprints drive collision, architecture, and the radar.
 const LANES = [Vector2(19,45),Vector2(30,45),Vector2(41,45)]
 const LOCATIONS = ["Рынок","Радио","Клуб"]
+const CONDITIONS=["Классика","Эфир","Подполье"]
+const PREVIEW=["Два банка у Рынка. Три обычных улицы.","Дополнительные банки на подходах к Радио.","Дополнительные банки у Клуба, лом у Радио."]
 const DISTRICTS = [Vector2(19,36),Vector2(30,36),Vector2(41,36)]
 const BENEFITS = ["+$20 в минуту","+3 к обзору отрядов","+20% к скорости найма бойцов"]
 const ZONE_RADIUS=3.0

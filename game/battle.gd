@@ -11,6 +11,10 @@ var walls={}
 var breaches=[]
 var rebuilds=[]
 var turning=[]
+var condition=0
+var map_seed=0
+var fallen_towers=[-1.0,-1.0]
+var restored=[]
 var fort_revision=0
 var street_rects=[]
 
@@ -61,7 +65,9 @@ var contact=-1
 var first_loss=-1
 var early_loser=-1
 
-func _init(faction=0, difficulty=1, sparring=-1):
+func _init(faction=0, difficulty=1, sparring=-1, variant=0, seed_value=0):
+	condition=variant
+	map_seed=seed_value
 	for p in R.DISTRICTS:
 		zones.append({"p":p,"owner":-1,"claim":-1,"progress":0.0,"ticks":0,"decay":false,"contested":false,"changed":-10.0})
 	grid.region = Rect2i(Vector2i.ZERO,R.SIZE)
@@ -81,7 +87,10 @@ func _init(faction=0, difficulty=1, sparring=-1):
 		resource(0,Vector2(22,z),1800)
 		resource(1,Vector2(38,z),1400)
 		resource(0,Vector2(17,44 if i==0 else 28),1200)
-		resource(1,Vector2(43,44 if i==0 else 28),900)
+		var dz=1 if i==0 else -1
+		var distance=8 if not condition else 7+posmod(map_seed,2)
+		resource(1,Vector2(32 if condition==2 else 43,36+distance*dz),900)
+		if condition: resource(0,Vector2(32 if condition==1 else 43,36+distance*dz),650)
 	for i in 2:
 		var b = house(i,0,R.BASE[i],true)
 		teams[i].hq = b
@@ -90,6 +99,15 @@ func _init(faction=0, difficulty=1, sparring=-1):
 			u.p=b.p+Vector2(-3.4 if j==0 else 3.4,0)
 			assign(u,nearest(u,"node",j))
 		brains.append(preload("res://game/brain.gd").new(i,sparring if i==0 else difficulty,teams[i].side))
+		if map_seed:
+			var opening_rng=RandomNumberGenerator.new()
+			opening_rng.seed=map_seed*31+teams[i].side
+			var roll=opening_rng.randi_range(0,99)
+			for index in brains[i].WEIGHTS.size():
+				roll-=brains[i].WEIGHTS[index]
+				if roll<0:
+					brains[i].configure(index,map_seed*17+teams[i].side)
+					break
 	refresh_sight()
 	sample()
 
@@ -669,7 +687,9 @@ func labor(u):
 			e.hp=minf(e.maxhp,e.hp+e.maxhp*0.8*add)
 			if e.built>=1:
 				if e.hit<0: e.hp=e.maxhp
-				if e.k==6: rebuilds.append([time,e.team])
+				if e.k==6:
+					rebuilds.append([time,e.team])
+					if fallen_towers[e.team]>=0: restored.append(time-fallen_towers[e.team])
 				events.append(["ready",e.p,u.team])
 				finish_job(u)
 		return
@@ -802,11 +822,15 @@ func damage(e,amt,attacker):
 	events.append(["fall" if e.kind=="man" else "ruin",e.p,e.team,e.id])
 	if e.kind=="house":
 		block(e,false)
-		if e.k==6: teams[e.team].tower=null
+		if e.k==6:
+			teams[e.team].tower=null
+			fallen_towers[e.team]=time
+			turning=[time,"%s потеряли вышку · снайпер больше не прикрывает штаб"%R.SIDE[e.side]]
 		teams[attacker.team].razed+=1
 		if e.k==0:
 			winner=attacker.team
 			victory="hq"
+			if not turning: turning=[time,"%s пробились к штабу и закончили матч"%R.SIDE[attacker.side]]
 	elif e.k>0:
 		if e.captain:
 			teams[e.team].captain=null
@@ -1071,6 +1095,9 @@ func influence():
 		z.progress=float(z.ticks)/duration
 		if z.ticks<duration: continue
 		z.ticks=0
+		if z.owner>=0 and not breaches and not fallen_towers.any(func(v):return v>=0):
+			var consequence=["доход с улицы остановлен","обзор отрядов уменьшился","бонус найма снят"][i]
+			turning=[time,"%s потеряли %s · %s"%[R.SIDE[teams[z.owner].side],R.LOCATIONS[i],consequence]]
 		z.owner=team if z.owner<0 else -1
 		z.progress=0
 		z.claim=-1
@@ -1100,6 +1127,7 @@ func influence():
 		if control_ticks>=roundi(R.CONTROL_TIME/STEP):
 			winner=leader
 			victory="control"
+			turning=[time-R.CONTROL_TIME,"%s взяли третий флаг · удержали все районы 120 с"%R.SIDE[teams[leader].side]]
 
 func sample():
 	history.append([teams[0].earned[0]+teams[0].earned[1],teams[1].earned[0]+teams[1].earned[1],army(0).size(),army(1).size()])
@@ -1138,6 +1166,7 @@ func step():
 	if tick%100==0 and winner<0 and exhausted():
 		winner=2
 		victory="empty"
+		if not turning: turning=[time,"У обеих сторон закончились средства на бойцов · ничья"]
 	if tick%100==0 or winner>=0: sample()
 
 # A finite economy can end without anyone able to field a fighter.
