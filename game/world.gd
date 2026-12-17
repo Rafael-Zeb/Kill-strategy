@@ -162,6 +162,8 @@ func setup(s):
 	train=mesh_node(Kit.new().metro())
 	for side in 2:
 		for k in 5: scenes[side*10+k]=load("res://assets/crew%d%d.glb"%[side,k])
+	scenes[20]=load("res://assets/echo_legacy.glb")
+	scenes[21]=load("res://assets/bastion_legacy.glb")
 	ripple.inner_radius=0.48
 	ripple.outer_radius=0.515
 	ripple.rings=18
@@ -216,10 +218,20 @@ func make(e):
 		shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shadow.position.y=0.088
 		v.shadow=shadow
-		var model=scenes[e.side*10+e.k].instantiate()
+		var model=scenes[20+e.side if e.captain else e.side*10+e.k].instantiate()
 		v.root.add_child(model)
 		v.model=model
 		v.stride=e.walk
+		var rigs=model.find_children("*","Skeleton3D",true,false)
+		if rigs:
+			v.rig=rigs[0]
+			v.joints={}
+			for j in v.rig.get_bone_count():
+				var joint=String(v.rig.get_bone_name(j))
+				var axis=v.rig.get_bone_global_rest(j).basis.get_rotation_quaternion()
+				var rest=v.rig.get_bone_rest(j).basis.get_rotation_quaternion()
+				v.joints[joint]=[j,rest*axis.inverse(),axis]
+				if joint.begins_with("Arm") or joint.begins_with("Leg"): v.limbs[joint]=true
 		for m in model.find_children("*","MeshInstance3D",true,false):
 			m.material_override=cloth
 			if tablet: m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -259,6 +271,12 @@ func make(e):
 				m.material_override=cloth
 	views[e.id]=v
 	return v
+
+func bend(v,key,angles,blend):
+	var bind=v.joints[key]
+	var rot=bind[1]*Quaternion.from_euler(angles)*bind[2]
+	var prev=v.rig.get_bone_pose_rotation(bind[0])
+	v.rig.set_bone_pose_rotation(bind[0],prev.slerp(rot,blend).normalized())
 
 func animate(v,e,s,dt):
 	var n=v.root
@@ -306,6 +324,13 @@ func animate(v,e,s,dt):
 		else:
 			body.position.y-=call_pose*0.18
 			body.rotation.x-=call_pose*0.21
+	# Never spend eight skeletal interpolations on a distant off-screen fighter;
+	# world movement and all gameplay state still update at their normal rate.
+	if v.has("rig") and not camera.is_position_in_frustum(xyz(e.p,1.05)):
+		v.rig_sleeping=true
+		return
+	var woke_up=v.get("rig_sleeping",false)
+	if woke_up: v.rig_sleeping=false
 	for key in v.limbs:
 		var arm=key.begins_with("Arm")
 		var sign_x=1 if key.ends_with("R") else -1
@@ -336,8 +361,23 @@ func animate(v,e,s,dt):
 		if arm and call_pose:
 			forward-=call_pose*(2.5 if not e.side else 1.15)
 			out+=call_pose*sign_x*(0.62 if not e.side else -0.15)
-		var limb=v.limbs[key]
-		limb.rotation=limb.rotation.lerp(Vector3(forward,across,out),minf(1.0,dt*21))
+		var blend=1.0 if woke_up else minf(1.0,dt*21)
+		if v.has("rig"):
+			# Neutral model poses already carry the shoulders and elbows in
+			# character. Hips/shoulders drive the arc; knees/forearms follow.
+			var level=forward*(0.75 if arm else 0.92)
+			bend(v,key,Vector3(level,across,out*(0.70 if arm else 1.0)),blend)
+			var suffix="R" if sign_x==1 else "L"
+			if arm:
+				var recover=maxf(0.0,-gait*sign_x)*0.45
+				var extend=(0.55 if e.k==1 else 0.27)*punch if sign_x==handed or variant==2 else 0.0
+				bend(v,"Fore"+suffix,Vector3(-recover-wind*0.36+extend,0,-sign_x*hit*0.16),blend)
+			else:
+				var swing=maxf(0.0,-sign_x*gait)
+				bend(v,"Shin"+suffix,Vector3(swing*0.98+duck*0.35,0,0),blend)
+		else:
+			var limb=v.limbs[key]
+			limb.rotation=limb.rotation.lerp(Vector3(forward,across,out),blend)
 	if e.k==0:
 		v.pack0.visible=e.load>0 and e.goods==0
 		v.pack1.visible=e.load>0 and e.goods==1

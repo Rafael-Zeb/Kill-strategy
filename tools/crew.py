@@ -1,7 +1,9 @@
-"""Rebuild the ten low-poly segmented characters. Run from the project root."""
+"""Rebuild the archived segmented cast into .build/legacy-crew (never overwrite the live eight fighters)."""
 import bpy, math, os
 from mathutils import Vector, Matrix
 from math import sin, cos, pi
+ARCHIVE=os.path.abspath(".build/legacy-crew")
+os.makedirs(ARCHIVE,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mat=bpy.data.materials.new('Street ink')
 mat.use_nodes=True
@@ -173,8 +175,8 @@ for side in range(2):
         if k==4 and a==-1:
             solid(x,-.371,.836,.24,.24,.412,accent,8,1.71,roll=1.35)
         finish('Arm'+label,(x,0,1.137))
-    bpy.ops.export_scene.gltf(filepath=os.path.abspath(f'assets/crew{side}{k}.glb'),export_format='GLB',use_selection=True,export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(ARCHIVE,f'crew{side}{k}.glb'),export_format='GLB',use_selection=True,export_yup=True)
     for obj in bpy.context.selected_objects:
         obj.location+=Vector((2*k,3*side,0))
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('tools/Crew.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ARCHIVE,'Crew.blend'))

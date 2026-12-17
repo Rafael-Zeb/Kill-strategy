@@ -10,6 +10,40 @@ func transform(f,t):
 	for vector in [t.basis.x,t.basis.y,t.basis.z,t.origin]:
 		for c in [vector.x,vector.y,vector.z]: f.store_float(c)
 
+# The headless rendering driver does not bake skinned vertex buffers. Bake the
+# current nine-bone pose for this diagnostic only, never in the gameplay loop.
+func posed(m,a):
+	if not m.skin or not a[Mesh.ARRAY_BONES] or not a[Mesh.ARRAY_WEIGHTS]: return a
+	var rig=m.get_node_or_null(m.skeleton)
+	if not rig is Skeleton3D: return a
+	var poses=[]
+	var frame=m.global_transform.affine_inverse()*rig.global_transform
+	for i in m.skin.get_bind_count():
+		var j=rig.find_bone(m.skin.get_bind_name(i))
+		if j<0: j=m.skin.get_bind_bone(i)
+		if j<0: poses.append(Transform3D.IDENTITY); continue
+		poses.append(frame*rig.get_bone_global_pose(j)*rig.get_bone_global_rest(j).affine_inverse()*frame.affine_inverse())
+	var vert=a[Mesh.ARRAY_VERTEX].duplicate()
+	var norm=a[Mesh.ARRAY_NORMAL].duplicate()
+	var bone=a[Mesh.ARRAY_BONES]
+	var weights=a[Mesh.ARRAY_WEIGHTS]
+	var stride=weights.size()/vert.size()
+	for i in vert.size():
+		var q=Vector3.ZERO
+		var n=Vector3.ZERO
+		for k in stride:
+			var at=i*stride+k
+			var weight=weights[at]
+			if weight<=0: continue
+			var pose=poses[bone[at]]
+			q+=(pose*vert[i])*weight
+			n+=(pose.basis*norm[i])*weight
+		vert[i]=q
+		norm[i]=n.normalized()
+	a[Mesh.ARRAY_VERTEX]=vert
+	a[Mesh.ARRAY_NORMAL]=norm
+	return a
+
 func capture(g,live,prefix):
 	var w=g.world
 	var camera=w.camera
@@ -32,7 +66,7 @@ func capture(g,live,prefix):
 		transform(f,m.global_transform)
 		f.store_32(m.mesh.get_surface_count())
 		for j in m.mesh.get_surface_count():
-			var a=m.mesh.surface_get_arrays(j)
+			var a=posed(m,m.mesh.surface_get_arrays(j))
 			for k in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_INDEX]:
 				block(f,a[k])
 	f.close()
