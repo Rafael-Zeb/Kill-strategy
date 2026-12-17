@@ -40,6 +40,9 @@ func road():
 			if abs(i-36)<6 or (x!=30 and abs(i-36)>14): continue
 			paint(Vector2(x,i),0.116,1.09,0,"ffd561")
 		for z in [23.5,48.5]:
+			if x==19:
+				# Additional open asphalt between the market bank and the block.
+				paint(Vector2(22.28,z+2.9*signf(36-z)),0.12,5.6,0,"f4c96b")
 			for i in 8: paint(Vector2(x-2.46+0.7*i,z),0.435,1.13,0,"ebe1c7")
 			paint(Vector2(x,z+signf(z-36)*1.13),5.41,0.18,0,BONE)
 	# Scramble crossing with two diagonal bands and striped outer stops.
@@ -231,7 +234,7 @@ func city():
 				billboard=[3,2,12,1][(i-4)*2+j]
 			building(x,z,span-0.24,rect.size.y-0.32,height,billboard)
 	st.set_uv2(Vector2.ZERO)
-	for x in [21.27,38.73]:
+	for x in [22.27,38.73]:
 		var last
 		for z in [8,21,30,42,51,64]:
 			pole(x,z)
@@ -242,7 +245,7 @@ func city():
 					cable(last+shift,p+shift,0.71+0.23*i)
 			last=p
 	for z in [21,30,42,51]:
-		for j in [0,1]: cable(point(21.27,z,5.55-j*0.77),point(38.73,z,5.55-j*0.77),1.25+j*0.23)
+		for j in [0,1]: cable(point(22.27,z,5.55-j*0.77),point(38.73,z,5.55-j*0.77),1.25+j*0.23)
 	for x in [26.49,33.51]:
 		for z in [33.5,38.5]: pole(x,z)
 	return mesh()

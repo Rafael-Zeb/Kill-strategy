@@ -36,7 +36,7 @@ var early_loser=-1
 
 func _init(faction=0, difficulty=1, sparring=-1):
 	for p in R.DISTRICTS:
-		zones.append({"p":p,"owner":-1,"claim":-1,"progress":0.0,"contested":false,"changed":-10.0})
+		zones.append({"p":p,"owner":-1,"claim":-1,"progress":0.0,"ticks":0,"decay":false,"contested":false,"changed":-10.0})
 	grid.region = Rect2i(Vector2i.ZERO,R.SIZE)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -388,12 +388,12 @@ func production(b):
 			events.append(["ready",b.p,b.team])
 	if b.jobs.is_empty(): return
 	var j = b.jobs[0]
-	var rate=1.0
-	if j.type=="tech": rate+=0.2*(b.level-1)
-	elif j.type=="train" and j.k and zones[2].owner==b.team: rate=1.2
+	var rate=R.job_rate(b,j.type,zones[2].owner)
 	j.left -= STEP*rate
 	if j.left>0.0001: return
 	b.jobs.pop_front()
+	# Keep sub-tick work across a continuous queue, never across idle time.
+	if b.jobs and j.type=="train": b.jobs[0].left+=minf(0,j.left)
 	match j.type:
 		"train":
 			var u=recruit(b,j.k)
@@ -861,7 +861,8 @@ func separate(u):
 	elif grid.is_point_solid(Vector2i(u.p.round())): u.p=Vector2(free_cell(u.p))
 
 func influence():
-	# Update at 5 Hz. Fighters only. An enemy must remove the existing flag first.
+	# One tick of presence per faction, independent of the number of fighters.
+	var duration=roundi(R.CAPTURE/STEP)
 	var counts=[Vector2i.ZERO,Vector2i.ZERO,Vector2i.ZERO]
 	for u in all.values():
 		if u.kind!="man" or u.k==0 or absf(u.p.y-36)>R.ZONE_RADIUS: continue
@@ -872,18 +873,23 @@ func influence():
 		var z=zones[i]
 		var count=counts[i]
 		z.contested=count.x>0 and count.y>0
+		z.decay=false
 		if z.contested: continue
 		var team=0 if count.x else (1 if count.y else -1)
 		if team<0 or team==z.owner:
-			z.progress=maxf(0,z.progress-0.2/R.CAPTURE)
-			if not z.progress: z.claim=-1
+			if z.ticks:
+				z.ticks-=1
+				z.decay=z.ticks>0
+				z.progress=float(z.ticks)/duration
+				if not z.ticks: z.claim=-1
 			continue
 		if z.claim!=team:
-			z.progress=0
+			z.ticks=0
 			z.claim=team
-		var duration=R.CAPTURE if z.owner<0 else R.CAPTURE/2
-		z.progress+=0.2/duration*(1.0+0.25*mini(2,count[team]-1))
-		if z.progress<0.99999: continue
+		z.ticks+=1
+		z.progress=float(z.ticks)/duration
+		if z.ticks<duration: continue
+		z.ticks=0
 		z.owner=team if z.owner<0 else -1
 		z.progress=0
 		z.claim=-1
@@ -894,9 +900,10 @@ func influence():
 				if u.team==z.owner and u.kind=="man" and u.k and u.p.distance_to(z.p)<=R.ZONE_RADIUS:
 					u.celebrate=time
 		if i==0: market_ticks=0
+		refresh_sight()
 	var market=zones[0].owner
 	if market>=0 and zones[0].changed<time:
-		market_ticks+=2
+		market_ticks+=1
 		if market_ticks>=30:
 			teams[market].cash+=1
 			teams[market].earned[0]+=1
@@ -908,7 +915,7 @@ func influence():
 		control_ticks=0
 		events.append(["control",R.GATE,leader])
 	elif leader>=0:
-		control_ticks+=2
+		control_ticks+=1
 		if control_ticks>=roundi(R.CONTROL_TIME/STEP):
 			winner=leader
 			victory="control"
@@ -943,7 +950,7 @@ func step():
 			production(e)
 			if e.k in [0,6]: combat(e)
 		if winner>=0: break
-	if tick%2==0 and winner<0: influence()
+	if winner<0: influence()
 	if early_loser<0 and contact>=0 and time>=contact+25:
 		var net=teams[0].lost-teams[1].lost
 		early_loser=teams[0 if net>0 else 1].side if net else 2

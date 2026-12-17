@@ -26,6 +26,8 @@ const BASE_CAP=[0,8,10,12]
 const CARGO=[10,8]
 const YIELD_PCT=[100,100,100,75,50,25]
 const DEPOT_PCT=[0,20,35,50]
+const COMBAT_RATE=1.30
+const CLUB_RATE=1.20
 const TRAIN_PCT=[0,100,80,65]
 const LEVEL_PCT=[0,100,115,130]
 const TECH=[[75,50,25],[140,100,40]]
@@ -66,7 +68,13 @@ static func power(side,k,lvl):
 	return MEN[side][k][2]*LEVEL_PCT[lvl]/100.0
 
 static func training(side,k,lvl):
-	return MEN[side][k][5]*(TRAIN_PCT[lvl]/100.0 if k else 1.0)
+	if not k: return float(WORKER[5])
+	return MEN[side][k][5]/COMBAT_RATE*TRAIN_PCT[lvl]/100.0
+
+static func job_rate(b,kind,club_owner):
+	if kind=="tech": return 1.0+0.2*(b.level-1)
+	if kind=="train" and b.k==4 and club_owner==b.team: return CLUB_RATE
+	return 1.0
 
 const SIZE = Vector2i(60,72)
 const BASE = [Vector2(30,60),Vector2(30,12)]
@@ -85,14 +93,14 @@ const LOCATIONS = ["Рынок","Радио","Клуб"]
 const DISTRICTS = [Vector2(19,36),Vector2(30,36),Vector2(41,36)]
 const BENEFITS = ["+$20 в минуту","+3 к обзору отрядов","+20% к скорости найма бойцов"]
 const ZONE_RADIUS=3.0
-const CAPTURE=8.0
+const CAPTURE=15.0
 const CONTROL_TIME=120.0
 const TERRAIN = [
 	Rect2i(0,0,15,72),Rect2i(46,0,14,72),
 	Rect2i(15,0,31,5),Rect2i(15,68,31,4),
 	Rect2i(22,34,5,5),Rect2i(34,34,5,5),
-	Rect2i(22,25,5,6),Rect2i(34,25,5,6),
-	Rect2i(22,42,5,6),Rect2i(34,42,5,6),
+	Rect2i(23,25,4,6),Rect2i(34,25,5,6),
+	Rect2i(23,42,4,6),Rect2i(34,42,5,6),
 	Rect2i(15,14,4,8),Rect2i(42,51,4,8),
 	Rect2i(15,51,5,6),Rect2i(41,16,5,6),
 	Rect2i(15,63,6,5),Rect2i(40,5,6,5),

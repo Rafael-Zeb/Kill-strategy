@@ -261,9 +261,13 @@ func district_labels():
 		if point.y<TOP+25 or point.y>size.y: continue
 		var c=zone_color(z.owner)
 		var label=R.LOCATIONS[i].to_upper()
-		if z.contested: label=R.LOCATIONS[i].to_upper()+"   /   БОЙ"
-		elif z.claim>=0: label+="  "+str(int(z.progress*100))+"%"
-		var w=134 if z.contested or z.claim>=0 else 96
+		if z.contested: label+="  ·  Идёт бой"
+		elif z.claim>=0:
+			var phase="Снять флаг" if z.owner>=0 else "Захват"
+			if z.decay: phase="Откат"
+			var seconds=ceili(R.CAPTURE*(z.progress if z.decay else 1.0-z.progress)-0.00001)
+			label+="  ·  %s  %d с"%[phase,seconds]
+		var w=202 if z.contested or z.claim>=0 else 96
 		var x=point.x-w/2
 		slab(Rect2(x,point.y-23,w,24),INK,4)
 		text_at(x,point.y-6,label,14,GOLD if z.contested else PAPER,w,true)
@@ -688,8 +692,7 @@ func build_menu(y,w):
 	row_key(Rect2(START+3*dx,y+63,dx-6,50),"clear","clear","Закрыть","Снять выбор рабочего")
 
 func job_time(e,kind_name,value):
-	if kind_name=="train" and e.k==4 and s.zones[2].owner==e.team: return value/1.2
-	return value/(1+0.2*(e.level-1)) if kind_name=="tech" else float(value)
+	return maxf(0,value/R.job_rate(e,kind_name,s.zones[2].owner)-0.00001)
 
 func effect(e):
 	var n=e.level+1

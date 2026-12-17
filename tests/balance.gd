@@ -77,9 +77,9 @@ func production(side):
 	b.built=1
 	b.hp=b.maxhp
 	check(s.cost(b,"up")==[60,50,15] and s.enqueue(b,"up"),"Barracks II at HQ I")
-	check(s.enqueue(b,"train",1) and near(b.jobs[0].total,R.MEN[side][1][5]),"Parallel training uses current tier")
+	check(s.enqueue(b,"train",1) and near(b.jobs[0].total,R.MEN[side][1][5]/1.3),"Parallel training uses current tier")
 	s.cancel(b,b.upgrade.id)
-	check(near(b.jobs[0].total,R.MEN[side][1][5]),"Cancelled upgrade restores training time")
+	check(near(b.jobs[0].total,R.MEN[side][1][5]/1.3),"Cancelled upgrade restores training time")
 	s.cancel(b)
 	check(a.cash==4850 and a.scrap==4850,"Full refund")
 	s.enqueue(b,"up")
@@ -98,7 +98,7 @@ func production(side):
 	for i in 250: s.production(b)
 	check(b.level==3 and b.maxhp==95,"Barracks III")
 	for k in range(1,5):
-		check(near(s.cost(b,"train",k)[2],R.MEN[side][k][5]*0.65),"Tier III times")
+		check(near(s.cost(b,"train",k)[2],R.MEN[side][k][5]*0.65/1.3),"Tier III times")
 		var u=s.recruit(b,k)
 		check(u.speed==R.MEN[side][k][4] and u.hp==R.MEN[side][k][1],"Exact stats")
 		s.raise_level(u)
