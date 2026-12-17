@@ -154,15 +154,16 @@ func house(t,k,p,ready):
 	block(e,true)
 	return e
 
-func free_cell(p,map=grid):
+func free_cell(p,map=grid,front=-1,side_sign=0):
 	var cell = Vector2i(p.round()).clamp(Vector2i.ONE,R.SIZE-Vector2i.ONE)
-	if not map.is_point_solid(cell): return cell
+	if not map.is_point_solid(cell) and (not side_sign or (cell.y-front)*side_sign>0): return cell
 	var best = cell
 	var distance = INF
 	for d in range(1,10):
 		for x in range(-d,d+1):
 			for y in range(-d,d+1):
 				var q = cell+Vector2i(x,y)
+				if side_sign and (q.y-front)*side_sign<=0: continue
 				if map.is_in_boundsv(q) and not map.is_point_solid(q):
 					var cost = Vector2(q).distance_squared_to(p)
 					if cost<distance:
@@ -181,11 +182,17 @@ func recruit(b,k):
 	dir.y*=1 if t==0 else -1
 	team.spawns+=1
 	var spawn=b.p+(dir*(b.r+1.25) if k else Vector2(-3.4,0))
-	var u = entity(t,"man",k,Vector2(free_cell(spawn)),0.54 if k==3 else 0.37,roundi(hp))
+	# A forward barracks must never spawn a soldier inside a hostile gate,
+	# even if the nearest unoccupied square lies on the other side.
+	var fort=forts[1-t]
+	var front=R.FRONT[1-t]
+	var side_sign=signi(roundi(b.p.y)-front) if fort else 0
+	var cell=free_cell(spawn,nav(t),front,side_sign)
+	var u = entity(t,"man",k,Vector2(cell),0.54 if k==3 else 0.37,roundi(hp))
 	u.merge({"level":lvl,"speed":a[4],"pace":a[4],"hits":0,"last_victim":0,"yield_pct":100,
 		"order":"idle","target":0,"work":0.0,"slow":0.0,"load":0,"goods":0,
 		"route":[],"path":PackedVector2Array(),"goal":Vector2i(-1,-1),"rev":-1,
-		"captain":false,"buff":-1.0,"cast":-100.0,"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
+		"leaving":false,"captain":false,"buff":-1.0,"cast":-100.0,"entry":null,"entry_rev":-1,"egress":null,"station":-1,"retry":0,"warned":-100,"defending":false,"guard_post":Vector2.ZERO,"moving":false,"patrol":Vector2.ZERO,"walk":0.0,"dest":u.p,"returning":false,"resume":0},true)
 	if k:
 		team.made += 1
 		team.peak = maxi(team.peak,army(t).size())
@@ -467,7 +474,8 @@ func fortify(h):
 			if absf(u.p.y-R.FRONT[t])<=0.5:
 				var inward=(1 if t==0 else -1)
 				dest.y=R.FRONT[t]+(inward if (u.p.y-R.FRONT[t])*inward>0 else -inward)
-			u.egress=Vector2(free_cell(dest,map))
+			var side_sign=signi(roundi(dest.y)-R.FRONT[t]) if u.team!=t else 0
+			u.egress=Vector2(free_cell(dest,map,R.FRONT[t],side_sign))
 
 func break_wall(w,attacker):
 	var t=w.team
@@ -599,7 +607,14 @@ func walk_to(u,p,reach):
 	if u.p.distance_to(p)<=reach: return true
 	# Aim at the near edge of a solid destination, not its blocked center.
 	var aim = p.move_toward(u.p,maxf(0,reach-0.65))
-	var map=nav(u.team)
+	var enemy_fort=forts[1-u.team]
+	# One-way egress: a unit already behind an enemy wall can take a
+	# friendly-gate path OUT. No grid mutation other units could follow.
+	var outward=enemy_fort and not enemy_fort.outside(u.p) and enemy_fort.outside(p)
+	if outward!=u.leaving:
+		u.rev=-1
+		u.leaving=outward
+	var map=grid if outward else nav(u.team)
 	var end = free_cell(aim,map)
 	if u.retry>tick and u.rev==revision and end==u.goal: return false
 	if end!=u.goal or u.rev!=revision or u.path.is_empty():
@@ -629,8 +644,7 @@ func walk_to(u,p,reach):
 	if not u.side and u.buff>time: step*=R.CHORUS_SPEED
 	u.angle=atan2(next.x-u.p.x,next.y-u.p.y)
 	var next_p=u.p.move_toward(next,step)
-	var enemy_fort=forts[1-u.team]
-	if enemy_fort and enemy_fort.blocks(u.p,next_p):
+	if not outward and enemy_fort and enemy_fort.blocks(u.p,next_p):
 		# A path can turn diagonally from a fractional cell near a post.
 		next_p=u.p.move_toward(u.p.round(),step)
 		u.rev=-1
@@ -1061,9 +1075,14 @@ func separate(u):
 				if diff.length_squared()<gap*gap:
 					push+=(diff.normalized() if diff!=Vector2.ZERO else Vector2.from_angle(u.id))*(gap-diff.length())*0.48
 	var p = (u.p+push.limit_length(0.07 if u.moving else 0.13)).clamp(Vector2.ONE,Vector2(R.SIZE)-Vector2.ONE)
-	var map=nav(u.team)
+	var fort=forts[1-u.team]
+	var map=grid if u.leaving and fort and not fort.outside(u.p) else nav(u.team)
 	if not map.is_point_solid(Vector2i(p.round())): u.p=p
-	elif map.is_point_solid(Vector2i(u.p.round())): u.egress=Vector2(free_cell(u.p,map))
+	elif map.is_point_solid(Vector2i(u.p.round())):
+		var y=R.FRONT[1-u.team]
+		var side_sign=signi(roundi(u.p.y)-y) if fort else 0
+		if fort and not side_sign: side_sign=1 if fort.team else -1
+		u.egress=Vector2(free_cell(u.p,map,y,side_sign))
 
 func influence():
 	# One tick of presence per faction, independent of the number of fighters.

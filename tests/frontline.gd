@@ -154,6 +154,40 @@ func gates(t):
 	for pair in intruders:
 		check(not fresh.nav(1-t).is_point_solid(Vector2i(pair[0].p.round())),"No trapped enemy")
 
+func one_way(t):
+	var s=Battle.new(0,-1)
+	var h=s.teams[t].hq
+	var y=R.FRONT[t]
+	var dy=1 if t else -1
+	s.raise_level(h)
+	var enemy=1-t
+	var u=s.recruit(s.teams[enemy].hq,3)
+	u.p=Vector2(30,y-3*dy)
+	s.move(u,Vector2(30,y+2*dy),"retreat")
+	advance(s,1)
+	s.raise_level(h)
+	var tail=s.recruit(s.teams[enemy].hq,3)
+	tail.p=Vector2(30,y+2*dy)
+	s.move(tail,Vector2(30,y-2*dy),"retreat")
+	for i in 75:
+		advance(s,1)
+		check(s.forts[t].outside(tail.p),"No following in through a gate")
+	check(s.forts[t].outside(u.p) and s.forts[t].intact_at(30),"Leave a hostile enclosure")
+	var b=Battle.new(0,-1)
+	var home=b.teams[t].hq
+	b.raise_level(home)
+	b.raise_level(home)
+	b.units(enemy,0)[0].p=Vector2(30,y+4*dy)
+	b.refresh_sight()
+	var pos=Vector2(20,y+3*dy)
+	check(b.site(enemy,4,pos)=="","Legal forward barracks")
+	var barracks=b.house(enemy,4,pos,true)
+	for j in 35:
+		b.teams[enemy].spawns=j
+		var man=b.recruit(barracks,1)
+		check(b.forts[t].outside(man.p) and not b.nav(enemy).is_point_solid(Vector2i(man.p)),"No spawn through closed gate")
+		b.all.erase(man.id)
+
 func assault(t,lane):
 	var s=setup(t)
 	var h=s.teams[t].hq
@@ -182,6 +216,7 @@ func _initialize():
 	for team in 2:
 		clocks(team)
 		gates(team)
+		one_way(team)
 		for i in 3:
 			flags(team,i)
 			assault(team,i)
