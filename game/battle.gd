@@ -695,7 +695,24 @@ func labor(u):
 		if e==null or e.built>=1:
 			finish_job(u)
 			return
-		if walk_to(u,e.p,e.r+1):
+		# An axial approach can finish at a free cell centre 3.0 away
+		# from a barracks whose work radius is 2.8. Move the final fraction
+		# INSIDE THE SAME FREE CELL. This cannot cross a wall or extend
+		# the build/hit radius and does not change ordinary troop routing.
+		var reach=e.r+1.0
+		var distance=u.p.distance_to(e.p)
+		if distance>reach and distance<=reach+0.38:
+			var edge=e.p.move_toward(u.p,reach-0.01)
+			var map=nav(u.team)
+			var cell=Vector2i(u.p.round())
+			if Vector2i(edge.round())==cell and map.is_in_boundsv(cell) and not map.is_point_solid(cell):
+				var to=u.p.move_toward(edge,u.pace*STEP)
+				u.walk+=u.p.distance_to(to)
+				u.angle=atan2(to.x-u.p.x,to.y-u.p.y)
+				u.p=to
+				u.moving=true
+				if u.p.distance_to(e.p)>reach: return
+		if walk_to(u,e.p,reach):
 			u.strike=time
 			var add = minf(1-e.built,STEP/R.BUILD[e.k][4])
 			e.built+=add
